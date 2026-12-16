@@ -820,7 +820,63 @@ function allRadarsAtAGlance(pptx: any, visits: VisitSession[]) {
     const pillY = rows === 2 && row === 1 ? y + cellH + 0.01 : y - pillH - 0.01;
     pill(slide, clip(r.v.branchName, 20), pillX, pillY, pillW, pillH, 10.5);
 
-    radar(pptx, slide, r.rate, x + 0.04, y + 0.04, cellW - 0.08, cellH - 0.08, axisMax, fontSize, compactLabels);
+    if (cols <= 2) {
+      // Wide card (1-4 branches): radar on the left, clean executive KPI column on the right
+      const infoW = Math.min(1.95, cellW * 0.36);
+      const dividerX = x + cellW - infoW - 0.14;
+      slide.addShape('line', {
+        x: dividerX,
+        y: y + 0.24,
+        w: 0,
+        h: cellH - 0.48,
+        line: { color: 'E2E8F0', width: 1 },
+      });
+
+      const topZone = [...r.rate.zones].sort((a, b) => b.rate - a.rate)[0];
+      const topZoneText =
+        topZone && topZone.frictions > 0
+          ? `کانون اصلی:\n${ZONE_FA[topZone.group] || topZone.group} (${pctFa(topZone.rate)})`
+          : 'بدون اصطکاک ثبت‌شده';
+
+      slide.addText(
+        [
+          { text: `${pctFa(r.rate.total.rate)}\n`, options: { fontSize: 24, bold: true, color: BRAND_BLUE } },
+          { text: 'نرخ کل اصطکاک\n\n', options: { fontSize: 9.5, color: GREY } },
+          {
+            text: `${faDigits(r.rate.total.frictions)} مورد از ${faDigits(r.rate.total.indicators)} شاخص\n`,
+            options: { fontSize: 10, bold: true, color: INK },
+          },
+          { text: topZoneText, options: { fontSize: 9.5, color: GREY } },
+        ],
+        {
+          x: dividerX + 0.1,
+          y: y + 0.16,
+          w: infoW,
+          h: cellH - 0.32,
+          fontFace: FONT,
+          align: 'right',
+          valign: 'middle',
+          rtlMode: true,
+          fit: 'shrink',
+          lineSpacingMultiple: 1.18,
+        },
+      );
+
+      radar(
+        pptx,
+        slide,
+        r.rate,
+        x + 0.08,
+        y + 0.02,
+        dividerX - x - 0.14,
+        cellH - 0.04,
+        axisMax,
+        fontSize,
+        compactLabels,
+      );
+    } else {
+      radar(pptx, slide, r.rate, x + 0.04, y + 0.04, cellW - 0.08, cellH - 0.08, axisMax, fontSize, compactLabels);
+    }
   });
 }
 
@@ -1472,11 +1528,11 @@ async function polishPptxXml(rawBuffer: ArrayBuffer): Promise<Blob> {
         .replace(/lang="en-US"/g, 'lang="fa-IR"');
 
       if (xml.includes('<c:radarChart>')) {
-        // 1. Remove opaque solidFill on the radar series so only the crisp stroke + markers show over the web,
-        //    and give vertex markers a white inner fill with a bold brand-blue ring.
+        // 1. Use filled radar style with a subtle 22% translucent brand-blue polygon fill + crisp outline.
+        xml = xml.replace('<c:radarStyle val="marker"/>', '<c:radarStyle val="filled"/>');
         xml = xml.replace(
           /(<c:ser>[\s\S]*?<c:spPr>)<a:solidFill><a:srgbClr val="[0-9A-Fa-f]+"\/><\/a:solidFill>/,
-          '$1<a:noFill/>',
+          `$1<a:solidFill><a:srgbClr val="${BRAND_BLUE}"><a:alpha val="22000"/></a:srgbClr></a:solidFill>`,
         );
         xml = xml.replace(
           /<c:marker>[\s\S]*?<\/c:marker>/,
