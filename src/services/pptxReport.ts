@@ -540,60 +540,59 @@ function evaluatedGroupsSlide(pptx: any, indicators: Indicator[], brand: string)
   if (!indicators.length) return;
   const slide = frame(pptx, 'گروه‌های مورد ارزیابی', 'right');
 
-  // Exact RTL column x-positions from slide5.xml: FLOOR (10.01), SERVICES (7.71), TEAM (5.42), PRODUCT (3.13), CASH (0.83)
+  // Symmetrical 5 RTL columns above a full-width total KPI bar (no overlap)
   const colXs = [10.01, 7.71, 5.42, 3.13, 0.83];
   const colW = 2.09;
+  const boxY = 2.56;
+  const boxH = 2.58;
 
   ZONES.forEach((z, idx) => {
     const x = colXs[idx];
     const zoneInds = indicators.filter((i) => i.group === z);
     const subjects = Array.from(new Set(zoneInds.map((i) => i.subject?.trim()).filter(Boolean)));
 
-    pill(slide, `${ZONE_FA[z]}\n(${faDigits(zoneInds.length)})`, x, 1.9, colW, 0.58, 13);
+    pill(slide, `${ZONE_FA[z]}\n(${faDigits(zoneInds.length)})`, x, 1.88, colW, 0.58, 13);
+    box(slide, x, boxY, colW, boxH);
 
-    const isTall = idx === 0; // FLOOR column spans full height on the right
-    const boxH = isTall ? 3.73 : 1.92;
-    box(slide, x, 2.6, colW, boxH);
-
-    const maxItems = isTall ? 16 : 8;
-    const shownSubjects = subjects.slice(0, maxItems);
+    const maxItems = 6;
+    const shownSubjects = subjects.slice(0, maxItems).map((s) => clip(s, 22));
     const listText = shownSubjects.length
-      ? shownSubjects.join('\n') + (subjects.length > maxItems ? `\nو ${faDigits(subjects.length - maxItems)} موضوع دیگر` : '')
+      ? shownSubjects.join('\n') + (subjects.length > maxItems ? `\n+ ${faDigits(subjects.length - maxItems)} موضوع دیگر` : '')
       : '—';
 
     slide.addText(listText, {
       x: x + 0.08,
-      y: 2.68,
+      y: boxY + 0.08,
       w: colW - 0.16,
-      h: boxH - 0.14,
+      h: boxH - 0.16,
       fontFace: FONT,
-      fontSize: isTall ? 11 : 11.5,
+      fontSize: 10,
       color: INK,
       align: 'center',
-      valign: 'top',
+      valign: 'middle',
       rtlMode: true,
       fit: 'shrink',
-      lineSpacingMultiple: 1.2,
+      lineSpacingMultiple: 1.15,
     });
   });
 
-  // Bottom total KPIs box spanning columns 2..5 (x=0.83, y=4.67, w=8.97, h=1.65)
-  box(slide, 0.83, 4.67, 8.97, 1.65, 'F8FAFC');
+  // Full-width bottom total KPIs box cleanly below all 5 columns
+  box(slide, 0.83, 5.3, 11.27, 1.08, 'F8FAFC');
   slide.addText(
-    `کل شاخص‌های مورد بررسی در ارزیابی تجربه مشتری\nفروشگاه‌های ${brand || 'منتخب'} = ${faDigits(indicators.length)}`,
+    `کل شاخص‌های مورد بررسی در ارزیابی تجربه مشتری فروشگاه‌های ${brand || 'منتخب'} = ${faDigits(indicators.length)}`,
     {
-      x: 0.95,
-      y: 4.82,
-      w: 8.73,
-      h: 1.35,
+      x: 1.0,
+      y: 5.4,
+      w: 10.93,
+      h: 0.88,
       fontFace: FONT,
-      fontSize: 22,
+      fontSize: 20,
       bold: true,
       color: INK,
       align: 'center',
       valign: 'middle',
       rtlMode: true,
-      lineSpacingMultiple: 1.3,
+      fit: 'shrink',
     },
   );
 }
@@ -668,7 +667,7 @@ function atAGlance(pptx: any, visits: VisitSession[]) {
 
   // 2. Top-Right Box: Summary Table + Footnote + Arrow (x=6.67, y=1.99, w=5.43, h=2.25)
   box(slide, 6.67, 1.99, 5.43, 2.25);
-  const hdr = ['فروشگاه', 'تعداد Friction', 'N/A', 'اصطکاک کلی'].map((t) =>
+  const hdr = ['فروشگاه', 'تعداد اصطکاک', 'N/A', 'اصطکاک کلی'].map((t) =>
     cell(t, {
       bold: true,
       color: 'FFFFFF',
@@ -752,7 +751,7 @@ function atAGlance(pptx: any, visits: VisitSession[]) {
 
     slide.addChart(
       pptx.charts.PIE,
-      [{ name: 'سهم اصطکاک هر منطقه', labels: ZONES.map((z) => ZONE_EN[z]), values: zoneFr }],
+      [{ name: 'سهم اصطکاک هر منطقه', labels: ZONES.map((z) => ZONE_FA[z]), values: zoneFr }],
       {
         x: 8.58,
         y: 4.5,
@@ -833,29 +832,30 @@ function storePage(pptx: any, visit: VisitSession) {
   const slide = frame(pptx, `فروشگاه ${visit.branchName}`, 'left');
   const map = zoneRateMap(rate);
 
-  const head = ['', 'Indicators', 'FR Recorded', 'N/A', 'Weight'].map((t) =>
+  const head = ['گروه', 'شاخص‌ها', 'اصطکاک', 'N/A', 'نرخ'].map((t) =>
     cell(t, {
       bold: true,
-      fill: t ? { color: BRAND_BLUE } : undefined,
-      color: t ? 'FFFFFF' : INK,
-      border: t ? { type: 'solid', pt: 1, color: 'CBD5E1' } : { type: 'none' },
+      fill: { color: BRAND_BLUE },
+      color: 'FFFFFF',
+      border: { type: 'solid', pt: 1, color: 'CBD5E1' },
+      rtlMode: true,
     }),
   );
   const rows = ZONES.map((z, idx) => {
     const r = map[z];
     const rowFill = idx % 2 === 0 ? 'F8FAFC' : 'FFFFFF';
     return [
-      cell(ZONE_EN[z], { bold: true, align: 'left', fill: { color: rowFill } }),
-      cell(String(r?.indicators ?? 0), { fill: { color: rowFill } }),
-      cell(String(r?.frictions ?? 0), { fill: { color: rowFill } }),
-      cell(String(r?.notApplicable ?? 0), { fill: { color: rowFill } }),
-      cell(pctEn(r?.rate ?? 0), { bold: true, fill: { color: rowFill } }),
+      cell(ZONE_FA[z], { bold: true, align: 'right', fill: { color: rowFill }, rtlMode: true }),
+      cell(faDigits(r?.indicators ?? 0), { fill: { color: rowFill } }),
+      cell(faDigits(r?.frictions ?? 0), { fill: { color: rowFill } }),
+      cell(faDigits(r?.notApplicable ?? 0), { fill: { color: rowFill } }),
+      cell(pctFa(r?.rate ?? 0), { bold: true, fill: { color: rowFill } }),
     ];
   });
   const t = rate.total;
   const total = [
-    cell('Total', { bold: true, color: BLUE, align: 'left', fill: { color: 'E6F6FE' } }),
-    ...[String(t.indicators), String(t.frictions), String(t.notApplicable), pctEn(t.rate)].map((v) =>
+    cell('مجموع', { bold: true, color: BLUE, align: 'right', fill: { color: 'E6F6FE' }, rtlMode: true }),
+    ...[faDigits(t.indicators), faDigits(t.frictions), faDigits(t.notApplicable), pctFa(t.rate)].map((v) =>
       cell(v, { bold: true, color: BLUE, fill: { color: 'E6F6FE' } }),
     ),
   ];
@@ -1115,22 +1115,25 @@ function commonTopTenSlide(pptx: any, visits: VisitSession[]) {
     box(slide, x, 2.18, colW, 1.35);
 
     const inZone = top.filter((t) => t.group === z);
-    const txt = inZone.length
-      ? inZone.map((t) => `${t.subject} (${faDigits(t.frictions)})`).join('\n')
+    const shownZone = inZone.slice(0, 4);
+    const txt = shownZone.length
+      ? shownZone.map((t) => `${clip(t.subject, 18)} (${faDigits(t.frictions)})`).join('\n') +
+        (inZone.length > 4 ? `\n+ ${faDigits(inZone.length - 4)} مورد دیگر` : '')
       : 'بدون اصطکاک پرتکرار';
     slide.addText(txt, {
       x: x + 0.08,
-      y: 2.25,
+      y: 2.23,
       w: colW - 0.16,
-      h: 1.2,
+      h: 1.25,
       fontFace: FONT,
-      fontSize: 10.5,
+      fontSize: 9.5,
       bold: inZone.length > 0,
       color: inZone.length > 0 ? INK : GREY,
       align: 'center',
       valign: 'middle',
       rtlMode: true,
       fit: 'shrink',
+      lineSpacingMultiple: 1.08,
     });
   });
 
@@ -1217,6 +1220,12 @@ function commonTopTenSlide(pptx: any, visits: VisitSession[]) {
 
 /* --- Summary («جمع‌بندی», matching slide19 & slide20) --------------------- */
 
+const isSubstantiveNote = (s?: string) => {
+  const t = (s || '').trim();
+  if (t.length < 10) return false;
+  return !/^(?:عکس\s*دارد|عکس\s*موجود\s*است|ندارد|دارد|خوب|مناسب)\.?$/i.test(t);
+};
+
 function summarySlides(pptx: any, visits: VisitSession[]) {
   const brandRate = computeFrictionRate(visits);
   // Collect top topics per zone with real recorded statements/comments
@@ -1235,7 +1244,8 @@ function summarySlides(pptx: any, visits: VisitSession[]) {
           if (ind.group !== z || ind.subject !== tp.subject) continue;
           const resp = v.responses?.[ind.id];
           if (resp?.answerState === 'FRICTION') {
-            const text = resp.comment?.trim() || ind.statement?.trim();
+            const rawComment = isSubstantiveNote(resp.comment) ? resp.comment!.trim() : '';
+            const text = rawComment || ind.statement?.trim();
             if (text) statements.add(clip(text, 88));
           }
           if (statements.size >= 2) break;
@@ -1326,8 +1336,8 @@ function recommendationsSlide(pptx: any, visits: VisitSession[]) {
       for (const ind of v.indicators) {
         if (ind.group !== z) continue;
         const resp = v.responses?.[ind.id];
-        if (resp?.answerState === 'FRICTION' && resp.recommendation?.trim()) {
-          recs.add(clip(resp.recommendation.trim(), 90));
+        if (resp?.answerState === 'FRICTION' && isSubstantiveNote(resp.recommendation)) {
+          recs.add(clip(resp.recommendation!.trim(), 90));
         }
         if (recs.size >= 3) break;
       }
