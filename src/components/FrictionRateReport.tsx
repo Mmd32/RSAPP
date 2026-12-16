@@ -96,11 +96,11 @@ const ZoneRadar: React.FC<{ zones: FrictionRateRow[] }> = ({ zones: unordered })
   // Fixed spoke order, starting at the top and running clockwise: Floor, Services, Team, Product, Cash.
   const zones = [...unordered].sort((a, b) => ZONE_ORDER.indexOf(a.group) - ZONE_ORDER.indexOf(b.group));
   const [active, setActive] = useState<string | null>(null);
-  const width = 480;
-  const height = 380;
+  const width = 540;
+  const height = 400;
   const cx = width / 2;
-  const cy = height / 2;
-  const radius = 108;
+  const cy = height / 2 + 4;
+  const radius = 104;
   const n = zones.length;
   const maxRate = Math.max(0, ...zones.map((z) => z.rate));
   // Scale to the next 10% above the worst zone so differences stay readable.
@@ -117,6 +117,7 @@ const ZoneRadar: React.FC<{ zones: FrictionRateRow[] }> = ({ zones: unordered })
   return (
     <svg
       className="fr-radar"
+      dir="ltr"
       viewBox={`0 0 ${width} ${height}`}
       role="img"
       aria-label={`نمودار راداری نرخ اصطکاک مناطق؛ ${zones.map((z) => `${groupLabel(z.group)} ${faRate(z.rate)}`).join('، ')}`}
@@ -130,21 +131,6 @@ const ZoneRadar: React.FC<{ zones: FrictionRateRow[] }> = ({ zones: unordered })
             .join(' ')}
         />
       ))}
-      {/* Scale labels run between the first two spokes, clear of the data. */}
-      {rings.map((t) => {
-        const a = angle(0.5);
-        return (
-          <text
-            key={`s${t}`}
-            className="fr-radar__scale"
-            x={cx + radius * t * Math.cos(a)}
-            y={cy + radius * t * Math.sin(a)}
-            textAnchor="middle"
-          >
-            {faRate(scaleMax * t)}
-          </text>
-        );
-      })}
       {zones.map((z, i) => {
         const [x, y] = [cx + radius * Math.cos(angle(i)), cy + radius * Math.sin(angle(i))];
         return <line key={z.key} className="fr-radar__spoke" x1={cx} y1={cy} x2={x} y2={y} />;
@@ -152,9 +138,11 @@ const ZoneRadar: React.FC<{ zones: FrictionRateRow[] }> = ({ zones: unordered })
       <polygon className="fr-radar__shape" points={polygon} />
       {zones.map((z, i) => {
         const [x, y] = point(i, z.rate);
-        const lx = cx + (radius + 22) * Math.cos(angle(i));
-        const ly = cy + (radius + 22) * Math.sin(angle(i));
-        const cos = Math.cos(angle(i));
+        const a = angle(i);
+        const cos = Math.cos(a);
+        const sin = Math.sin(a);
+        const lx = cx + (radius + 26) * cos;
+        const ly = cy + (radius + 26) * sin + (sin < -0.5 ? -4 : sin > 0.5 ? 10 : 0);
         const anchor = Math.abs(cos) < 0.2 ? 'middle' : cos > 0 ? 'start' : 'end';
         const isActive = active === z.key;
         return (
@@ -167,13 +155,13 @@ const ZoneRadar: React.FC<{ zones: FrictionRateRow[] }> = ({ zones: unordered })
             <title>{`${groupLabel(z.group)}: ${faRate(z.rate)} (${faDigits(z.frictions)} از ${faDigits(assessable(z))})`}</title>
             <circle className="fr-radar__hit" cx={x} cy={y} r={14} />
             <circle className="fr-radar__dot" cx={x} cy={y} r={isActive ? 7 : 5.5} style={{ fill: zoneColor(z.group) }} />
-            <text className="fr-radar__label" x={lx} y={ly - 15} textAnchor={anchor}>
+            <text className="fr-radar__label" x={lx} y={ly - 14} textAnchor={anchor} direction="rtl">
               <tspan className="fr-radar__label-name">{groupLabel(z.group)}</tspan>
             </text>
-            <text className="fr-radar__label fr-radar__label-en" x={lx} y={ly - 2} textAnchor={anchor} direction="ltr">
+            <text className="fr-radar__label fr-radar__label-en" x={lx} y={ly} textAnchor={anchor} direction="ltr">
               {z.group}
             </text>
-            <text className="fr-radar__label fr-radar__label-value" x={lx} y={ly + 13} textAnchor={anchor}>
+            <text className="fr-radar__label fr-radar__label-value" x={lx} y={ly + 15} textAnchor={anchor} direction="rtl">
               {faRate(z.rate)}
             </text>
           </g>
@@ -253,17 +241,10 @@ export const ZoneSection: React.FC<{
     <header className="fr-card__header">
       <div>
         <h3 id={id} className="fr-card__title">{title}</h3>
-        <p className="fr-card__subtitle">
-          نرخ اصطکاک (<bdi dir="ltr">F%</bdi>) = تعداد اصطکاک (FR) ÷ (تعداد شاخص‌ها − غیرقابل ارزیابی (N/A)). در نمودار،
-          ترتیب محورها ثابت است و از بالا در جهت عقربه‌های ساعت: محوطه فروشگاه (FLOOR)، کیفیت سرویس (SERVICES)، تیم فروشگاه (TEAM)، محصول (PRODUCT)، صندوق (CASH).
-        </p>
       </div>
       <div className="fr-card__headline">
         <span>{headline}</span>
         <b className="ltr-num">{faRate(rate.total.rate)}</b>
-        <small>
-          {faDigits(rate.total.frictions)} از {faDigits(assessable(rate.total))} شاخص قابل ارزیابی
-        </small>
       </div>
     </header>
     <div className="fr-card__body">
@@ -301,10 +282,6 @@ export const TopTopicsSection: React.FC<{ rate: StoreFrictionRate; title: string
       <header className="fr-card__header">
         <div>
           <h3 id={id} className="fr-card__title">{title}</h3>
-          <p className="fr-card__subtitle">
-            فقط موضوع‌هایی که همه‌ی شاخص‌های قابل ارزیابی‌شان اصطکاک داشته است (نرخ ۱۰۰٪) نشان داده می‌شوند؛ هر تعداد که باشند،
-            یک موضوع یا ۱۲ موضوع. رنگ هر میله منطقه‌ی آن موضوع را نشان می‌دهد.
-          </p>
         </div>
       </header>
       {zonesWithFriction.length > 0 && (
@@ -361,9 +338,6 @@ export const TopTopicsByCountSection: React.FC<{ rate: StoreFrictionRate; title:
       <header className="fr-card__header">
         <div>
           <h3 id={id} className="fr-card__title">{title}</h3>
-          <p className="fr-card__subtitle">
-            موضوع‌ها بر اساس «تعداد» اصطکاک مرتب می‌شوند، نه نرخ: مثلاً ۱۰ اصطکاک در اتاق پرو بالاتر از ۳ اصطکاک از ۳ شاخص قرار می‌گیرد.
-          </p>
         </div>
       </header>
       {top.length ? (
@@ -413,10 +387,6 @@ export const BranchSection: React.FC<{
     <header className="fr-card__header">
       <div>
         <h3 id={id} className="fr-card__title">مقایسه شعب برند {brandName}</h3>
-        <p className="fr-card__subtitle">
-          آخرین بازدید ثبت‌شده‌ی هر شعبه. مخرج برای هر شعبه همه‌ی شاخص‌های بررسی‌شده در آن فروشگاه در تمام مناطق منهای
-          غیرقابل ارزیابی است. مرتب از بیشترین به کمترین.
-        </p>
       </div>
     </header>
     {branches.length >= 2 ? (

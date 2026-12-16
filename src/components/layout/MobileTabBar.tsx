@@ -49,7 +49,7 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
         onClick={() => onSelectViewMode('LANDING')}
         aria-label="صفحه اصلی"
       >
-        <div className="mobile-tab-icon-wrap">
+        <div className="mobile-tab-icon-wrap" data-tone="blue">
           <Home size={19} />
         </div>
         <span className="mobile-tab-label">خانه</span>
@@ -64,7 +64,7 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
         onClick={() => onSelectViewMode('WIZARD')}
         aria-label="بازدید جدید"
       >
-        <div className="mobile-tab-icon-wrap">
+        <div className="mobile-tab-icon-wrap" data-tone="emerald">
           <PlusCircle size={19} />
         </div>
         <span className="mobile-tab-label">شروع جدید</span>
@@ -78,7 +78,7 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
         aria-label="فرم ارزیابی"
         disabled={!activeSession}
       >
-        <div className="mobile-tab-icon-wrap">
+        <div className="mobile-tab-icon-wrap" data-tone="sky">
           <ClipboardCheck size={19} />
           {activeSession && (
             <span className="mobile-tab-badge ltr-num">
@@ -99,7 +99,7 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
         onClick={() => onSelectViewMode('ARCHIVE')}
         aria-label="بایگانی"
       >
-        <div className="mobile-tab-icon-wrap">
+        <div className="mobile-tab-icon-wrap" data-tone="violet">
           <Archive size={19} />
         </div>
         <span className="mobile-tab-label">بایگانی</span>
@@ -112,7 +112,7 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
         onClick={() => onSelectViewMode('ACTIONS')}
         aria-label="اقدامات اصلاحی"
       >
-        <div className="mobile-tab-icon-wrap">
+        <div className="mobile-tab-icon-wrap" data-tone="rose">
           <Target size={19} />
           {actionsCount > 0 && <span className="mobile-tab-badge ltr-num">{actionsCount}</span>}
         </div>
@@ -131,7 +131,7 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
         onClick={() => onSelectViewMode('REPORT')}
         aria-label="گزارش فروشگاه"
       >
-        <div className="mobile-tab-icon-wrap">
+        <div className="mobile-tab-icon-wrap" data-tone="indigo">
           <BarChart3 size={19} />
         </div>
         <span className="mobile-tab-label">گزارش</span>
@@ -146,7 +146,7 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
         onClick={onOpenMobileMenu}
         aria-label="منوی سایر امکانات"
       >
-        <div className="mobile-tab-icon-wrap">
+        <div className="mobile-tab-icon-wrap" data-tone="amber">
           <Menu size={19} />
           {actionsCount > 0 && (
             <span className="mobile-tab-alert-dot">{actionsCount}</span>

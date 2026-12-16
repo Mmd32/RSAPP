@@ -90,7 +90,9 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
       <header className="archive-header">
         <div>
           <h2 className="archive-title">
-            <Archive size={22} />
+            <span className="ic-badge" data-tone="violet">
+              <Archive size={18} />
+            </span>
             بایگانی پرسشنامه‌ها
           </h2>
           <p className="archive-subtitle">
@@ -177,7 +179,7 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
 
                 <div className="archive-meta">
                   <span>
-                    <Clock size={14} />
+                    <span className="ic-inline" data-tone="sky"><Clock size={14} /></span>
                     {formatDate(visit.startedAt)}
                   </span>
                   {visit.auditorName && <span>ارزیاب: {visit.auditorName}</span>}
@@ -199,12 +201,16 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
 
                 <div className="archive-stats">
                   <span className="archive-stat">
-                    <AlertTriangle size={14} />
-                    {frictions} اصطکاک
+                    <span className="ic-inline" data-tone={frictions > 0 ? 'rose' : 'emerald'}>
+                      <AlertTriangle size={14} />
+                    </span>
+                    {faDigits(frictions)} اصطکاک
                   </span>
                   {visit.status !== 'IN_PROGRESS' && canViewReports && (
                     <span className="archive-stat">
-                      <CheckCircle2 size={14} />
+                      <span className="ic-inline" data-tone="blue">
+                        <CheckCircle2 size={14} />
+                      </span>
                       نرخ اصطکاک ٪{faDigits(Math.round(computeStoreFrictionRate(visit.indicators, visit.responses).total.rate * 100))}
                     </span>
                   )}
@@ -217,7 +223,9 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
                 ) : (
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button type="button" className="archive-open" onClick={() => onOpenVisit(visit)} style={{ flex: 1 }}>
-                      <PlayCircle size={16} />
+                      <span className="ic-inline" data-tone={visit.status === 'IN_PROGRESS' ? 'emerald' : 'blue'}>
+                        <PlayCircle size={16} />
+                      </span>
                       {visit.status === 'IN_PROGRESS'
                         ? 'ادامهٔ تکمیل'
                         : visit.status === 'REVISION_REQUESTED' && !canViewReports
@@ -232,7 +240,9 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
                         title="بازگشایی برای ویرایش پاسخ‌ها و حذف یا تغییر اصطکاک‌ها"
                         style={{ flex: '0 0 auto', paddingInline: 12 }}
                       >
-                        <Edit3 size={15} />
+                        <span className="ic-inline" data-tone="amber">
+                          <Edit3 size={15} />
+                        </span>
                         ویرایش پاسخ‌ها
                       </button>
                     )}

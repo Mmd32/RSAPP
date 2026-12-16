@@ -126,7 +126,11 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               className="sidebar-brand-mini"
               title="Retail Solutions — ارزیابی تجربه مشتری"
             >
-              <span className="brand-logo-icon">RS</span>
+              <RetailSolutionsLogo
+                variant="compact"
+                colorScheme={themeMode}
+                size="xs"
+              />
             </div>
           )}
 
@@ -181,8 +185,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               onClick={() => handleNavClick('LANDING')}
               title="صفحه اصلی"
             >
-              <div className="nav-icon-wrap">
-                <Home size={18} />
+              <div className="nav-icon-wrap" data-tone="blue">
+                <Home size={17} />
               </div>
               {!isCollapsed && <span className="nav-item-label">صفحه اصلی</span>}
             </button>
@@ -194,8 +198,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               onClick={() => handleNavClick('WIZARD')}
               title="بازدید جدید"
             >
-              <div className="nav-icon-wrap">
-                <PlusCircle size={18} />
+              <div className="nav-icon-wrap" data-tone="emerald">
+                <PlusCircle size={17} />
               </div>
               {!isCollapsed && <span className="nav-item-label">بازدید جدید</span>}
             </button>
@@ -208,8 +212,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                 onClick={() => handleNavClick('AUDIT')}
                 title="فرم ارزیابی"
               >
-                <div className="nav-icon-wrap">
-                  <ClipboardCheck size={18} />
+                <div className="nav-icon-wrap" data-tone="sky">
+                  <ClipboardCheck size={17} />
                 </div>
                 {!isCollapsed && (
                   <>
@@ -229,22 +233,22 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                 onClick={() => handleNavClick('REVIEW')}
                 title="کنترل کیفیت"
               >
-                <div className="nav-icon-wrap">
-                  <CheckCheck size={18} />
+                <div className="nav-icon-wrap" data-tone="teal">
+                  <CheckCheck size={17} />
                 </div>
                 {!isCollapsed && <span className="nav-item-label">کنترل کیفیت</span>}
               </button>
             )}
 
-            {activeSession && can.review && (
+            {can.review && (
               <button
                 type="button"
                 className={`sidebar-nav-item ${viewMode === 'SUPERVISOR' ? 'active' : ''}`}
                 onClick={() => handleNavClick('SUPERVISOR')}
                 title="کارتابل سرپرست"
               >
-                <div className="nav-icon-wrap">
-                  <ShieldCheck size={18} />
+                <div className="nav-icon-wrap" data-tone="amber">
+                  <ShieldCheck size={17} />
                 </div>
                 {!isCollapsed && <span className="nav-item-label">کارتابل سرپرست</span>}
               </button>
@@ -268,8 +272,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               onClick={() => handleNavClick('REPORT')}
               title="گزارش فروشگاه ۳۶۰"
             >
-              <div className="nav-icon-wrap">
-                <BarChart3 size={18} />
+              <div className="nav-icon-wrap" data-tone="indigo">
+                <BarChart3 size={17} />
               </div>
               {!isCollapsed && (
                 <>
@@ -286,8 +290,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               onClick={() => handleNavClick('BUSINESS')}
               title="گزارش کل کسب‌وکار"
             >
-              <div className="nav-icon-wrap">
-                <Building2 size={18} />
+              <div className="nav-icon-wrap" data-tone="blue">
+                <Building2 size={17} />
               </div>
               {!isCollapsed && <span className="nav-item-label">گزارش کل کسب‌وکار</span>}
             </button>
@@ -299,8 +303,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               onClick={() => handleNavClick('ARCHIVE')}
               title="بایگانی پرسشنامه‌ها"
             >
-              <div className="nav-icon-wrap">
-                <Archive size={18} />
+              <div className="nav-icon-wrap" data-tone="violet">
+                <Archive size={17} />
               </div>
               {!isCollapsed && <span className="nav-item-label">بایگانی بازدیدها</span>}
             </button>
@@ -312,8 +316,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               onClick={() => handleNavClick('REVISIT')}
               title="مقایسه و بهبود"
             >
-              <div className="nav-icon-wrap">
-                <GitCompare size={18} />
+              <div className="nav-icon-wrap" data-tone="teal">
+                <GitCompare size={17} />
               </div>
               {!isCollapsed && <span className="nav-item-label">مقایسه و روند</span>}
             </button>
@@ -338,8 +342,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               onClick={() => handleNavClick('ACTIONS')}
               title="اقدامات اصلاحی"
             >
-              <div className="nav-icon-wrap">
-                <Target size={18} />
+              <div className="nav-icon-wrap" data-tone="rose">
+                <Target size={17} />
               </div>
               {!isCollapsed && (
                 <>
@@ -372,8 +376,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               onClick={() => handleNavClick('CATALOG')}
               title="بانک شاخص‌ها"
             >
-              <div className="nav-icon-wrap">
-                <Database size={18} />
+              <div className="nav-icon-wrap" data-tone="amber">
+                <Database size={17} />
               </div>
               {!isCollapsed && <span className="nav-item-label">بانک شاخص‌ها</span>}
             </button>
@@ -384,8 +388,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               onClick={() => handleNavClick('BRANDS')}
               title="مدیریت برندها و شعب"
             >
-              <div className="nav-icon-wrap">
-                <Briefcase size={18} />
+              <div className="nav-icon-wrap" data-tone="sky">
+                <Briefcase size={17} />
               </div>
               {!isCollapsed && <span className="nav-item-label">مدیریت برندها</span>}
             </button>
@@ -397,8 +401,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                 onClick={() => handleNavClick('USERS')}
                 title="کاربران و دسترسی‌ها"
               >
-                <div className="nav-icon-wrap">
-                  <Users size={18} />
+                <div className="nav-icon-wrap" data-tone="emerald">
+                  <Users size={17} />
                 </div>
                 {!isCollapsed && <span className="nav-item-label">کاربران و دسترسی‌ها</span>}
               </button>

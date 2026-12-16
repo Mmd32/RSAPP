@@ -430,7 +430,7 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
   ];
 
   return (
-    <div style={{ maxWidth: 640, margin: '16px auto', padding: '0 12px 64px' }}>
+    <div className="wizard-shell" style={{ maxWidth: 680, margin: '16px auto', padding: '0 12px 64px' }}>
       {/* Wizard Progress Header */}
       <div className="glass-panel" style={{ padding: '14px 18px', marginBottom: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
@@ -585,6 +585,7 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
                       return (
                         <div
                           key={store.id}
+                          className={`wizard-option-card ${isSelected ? 'is-selected' : ''}`}
                           onClick={() => handleSelectSavedStore(store)}
                           style={{
                             padding: '12px 14px',

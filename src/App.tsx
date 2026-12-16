@@ -1502,7 +1502,7 @@ export const App: React.FC = () => {
                   : 'فرم ارزیابی میدانی')}
               {viewMode === 'REVIEW' && 'کنترل کیفیت و مرور پاسخ‌ها'}
               {viewMode === 'SUPERVISOR' && 'کارتابل سرپرست ارزیابی'}
-              {viewMode === 'REPORT' && 'گزارش اصطکاک فروشگاه'}
+              {viewMode === 'REPORT' && 'گزارش کمی بازدید فروشگاه'}
               {viewMode === 'BUSINESS' && 'گزارش کل کسب‌وکار'}
               {viewMode === 'REVISIT' && 'تحلیل مقایسه‌ای و پایش بهبود'}
               {viewMode === 'ACTIONS' && 'کارتابل پیگیری اقدامات اصلاحی'}
@@ -1690,6 +1690,7 @@ export const App: React.FC = () => {
             visits={reportVisits}
             canReview={can.review}
             onOpenVisit={handleOpenArchivedVisit}
+            onEditVisit={can.fieldWork && can.review ? handleEditVisit : undefined}
             onOpenArchive={() => setViewMode('ARCHIVE')}
             onOpenBusiness={can.reports ? () => setViewMode('BUSINESS') : undefined}
             onOpenReview={can.review ? () => setViewMode('SUPERVISOR') : undefined}
@@ -1698,6 +1699,7 @@ export const App: React.FC = () => {
             onOpenReport={() => setViewMode('REPORT')}
             onOpenActions={() => setViewMode('ACTIONS')}
             onOpenCatalog={can.adminTools ? () => setViewMode('CATALOG') : undefined}
+            onOpenBrands={can.adminTools ? () => setViewMode('BRANDS') : undefined}
           />
         )}
 
@@ -2084,7 +2086,7 @@ export const App: React.FC = () => {
           {viewMode === 'REPORT' && reportVisit && finishedVisits.length > 1 && (
             <div className="page" style={{ paddingBottom: 0 }}>
               <label className="business-brand" style={{ maxWidth: 520 }}>
-                <span>گزارش کدام بازدید؟</span>
+                <span>لیست فروشگاه‌ها</span>
                 <select className="select-rs" value={reportVisit.id} onChange={(e) => setViewedVisit(finishedVisits.find((v) => v.id === e.target.value) || null)}>
                   {finishedVisits.map((v) => (
                     <option key={v.id} value={v.id}>
