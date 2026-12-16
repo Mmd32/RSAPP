@@ -117,7 +117,7 @@ const ZoneRadar: React.FC<{ zones: FrictionRateRow[] }> = ({ zones: unordered })
   return (
     <svg
       className="fr-radar"
-      dir="ltr"
+      style={{ direction: 'ltr' }}
       viewBox={`0 0 ${width} ${height}`}
       role="img"
       aria-label={`نمودار راداری نرخ اصطکاک مناطق؛ ${zones.map((z) => `${groupLabel(z.group)} ${faRate(z.rate)}`).join('، ')}`}
