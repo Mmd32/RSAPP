@@ -9,6 +9,7 @@ import {
   type StoreFrictionRate,
 } from '../engine/frModel';
 import { faDigits } from '../utils/format';
+import { RS_LOGO_DATA_URI } from '../assets/rsLogoData';
 
 /*
  * PowerPoint export of the FR reports, following the Retail Solutions theme:
@@ -25,7 +26,7 @@ const BRAND_BLUE = '00A7F2';
 const GREY = '64748B';
 const INK = '16213E';
 const BLUE = '007DAA';
-const FONT = 'Tahoma';
+const FONT = 'IRANSans';
 const ZONES = ['FLOOR', 'SERVICES', 'TEAM', 'PRODUCT', 'CASH'];
 const ZONE_FA: Record<string, string> = { FLOOR: 'محوطه فروشگاه', SERVICES: 'کیفیت سرویس', TEAM: 'تیم فروشگاه', PRODUCT: 'محصول', CASH: 'صندوق' };
 const ZONE_HEAD: Record<string, string> = { FLOOR: 'محوطه فروش', SERVICES: 'کیفیت سرویس', TEAM: 'پرسنل', PRODUCT: 'محصول', CASH: 'صندوق (پرداخت)' };
@@ -46,16 +47,14 @@ function jalali(iso?: string): string {
   return faDigits(`${g('year')}/${g('month')}/${g('day')}`);
 }
 
-function frame(pptx: any, title: string, brand: string): Slide {
+function frame(pptx: any, title: string, _brand?: string): Slide {
   const slide = pptx.addSlide();
   slide.background = { color: 'FFFFFF' };
   // The Retail Solutions blue corner at the top left.
   slide.addShape('roundRect', { x: -0.5, y: 0.52, w: 0.95, h: 0.95, rectRadius: 0.12, rotate: 45, fill: { color: BRAND_BLUE }, line: { color: BRAND_BLUE } });
   slide.addText(title, { x: 0.9, y: 0.35, w: 11.4, h: 1.1, fontFace: FONT, fontSize: 34, bold: true, color: INK, align: 'right', valign: 'middle', rtlMode: true, fit: 'shrink' });
-  // Logo strip: the company mark at the left, the retailer in the middle.
-  slide.addShape('rect', { x: 0.1, y: 6.85, w: 0.72, h: 0.55, fill: { color: 'FFFFFF' }, line: { color: INK, width: 1.5 } });
-  slide.addText([{ text: 'RETAIL', options: { color: GREY, fontSize: 9, breakLine: true } }, { text: 'Solutions', options: { color: BRAND_BLUE, fontSize: 8 } }], { x: 0.12, y: 6.9, w: 0.68, h: 0.45, fontFace: 'Arial', align: 'center', valign: 'middle', margin: 0 });
-  slide.addText(brand, { x: 4.9, y: 6.85, w: 3.5, h: 0.55, fontFace: FONT, fontSize: 20, bold: true, color: GREY, align: 'center', valign: 'middle', rtlMode: true });
+  // Official Retail Solutions logo at bottom left (brand name omitted from footer).
+  slide.addImage({ data: RS_LOGO_DATA_URI, x: 0.14, y: 6.76, w: 0.78, h: 0.63 });
   return slide;
 }
 
@@ -69,19 +68,20 @@ function tab(slide: Slide, text: string, x: number, y: number, w: number, h = 0.
   slide.addText(text, { x, y, w, h, fontFace: FONT, fontSize: h < 0.3 ? 11 : 13, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', rtlMode: true, shape: 'roundRect', rectRadius: 0.06, fill: { color: BRAND_BLUE } });
 }
 
-/** Red-to-green arrow: the highest friction is at the top. */
+/** Red-to-green downward arrow: highest friction (red) at the top, pointing down to lowest friction (green) at the bottom. */
 function arrow(slide: Slide, x: number, y: number, w: number, h: number) {
   const head = Math.min(w * 0.55, h * 0.2);
-  slide.addShape('triangle', { x, y, w, h: head, fill: { color: 'FF1A00' }, line: { color: 'FF1A00' } });
   const steps = 14;
   const from = [255, 26, 0];
   const to = [16, 176, 80];
   const bodyW = w * 0.5;
+  const shaftH = h - head;
   for (let i = 0; i < steps; i++) {
     const t = i / (steps - 1);
     const c = from.map((f, k) => Math.round(f + (to[k] - f) * t).toString(16).padStart(2, '0')).join('');
-    slide.addShape('rect', { x: x + (w - bodyW) / 2, y: y + head + ((h - head) / steps) * i, w: bodyW, h: (h - head) / steps + 0.01, fill: { color: c }, line: { color: c } });
+    slide.addShape('rect', { x: x + (w - bodyW) / 2, y: y + (shaftH / steps) * i, w: bodyW, h: shaftH / steps + 0.01, fill: { color: c }, line: { color: c } });
   }
+  slide.addShape('triangle', { x, y: y + shaftH, w, h: head, rotate: 180, fill: { color: '10B050' }, line: { color: '10B050' } });
 }
 
 function zoneRateMap(rate: StoreFrictionRate): Record<string, FrictionRateRow | undefined> {
@@ -108,7 +108,7 @@ const axisMaxFor = (values: number[]) => Math.max(10, Math.ceil(Math.max(...valu
 
 const cell = (text: string, o: Record<string, unknown> = {}) => ({
   text,
-  options: { fontFace: 'Arial', fontSize: 14, color: INK, align: 'center', valign: 'middle', border: { type: 'solid', pt: 1, color: '000000' }, ...o },
+  options: { fontFace: FONT, fontSize: 14, color: INK, align: 'center', valign: 'middle', border: { type: 'solid', pt: 1, color: '000000' }, ...o },
 });
 
 /* --- Slides ---------------------------------------------------------------- */
@@ -161,7 +161,7 @@ function topTen(pptx: any, visit: VisitSession) {
       x: 0.9, y: 2.05, w: 11.75, h: 4.45, barDir: 'col', chartColors: [BRAND_BLUE], barGapWidthPct: 60,
       catAxisLabelFontFace: FONT, catAxisLabelFontSize: 11, catAxisLabelColor: INK,
       valAxisHidden: true, valGridLine: { style: 'none' }, valAxisMinVal: 0,
-      showValue: true, dataLabelFormatCode: '0.0"%"', dataLabelFontSize: 13, dataLabelFontFace: 'Arial', dataLabelColor: INK, dataLabelPosition: 'outEnd',
+      showValue: true, dataLabelFormatCode: '0.0"%"', dataLabelFontSize: 13, dataLabelFontFace: FONT, dataLabelColor: INK, dataLabelPosition: 'outEnd',
       showValAxisTitle: false, showLegend: false,
     },
   );
@@ -196,7 +196,7 @@ function topTenByCountSlide(pptx: any, rate: StoreFrictionRate, title: string, b
       x: 0.9, y: 2.05, w: 11.75, h: 4.45, barDir: 'col', chartColors: [BRAND_BLUE], barGapWidthPct: 60,
       catAxisLabelFontFace: FONT, catAxisLabelFontSize: 11, catAxisLabelColor: INK,
       valAxisHidden: true, valGridLine: { style: 'none' }, valAxisMinVal: 0,
-      showValue: true, dataLabelFormatCode: '0', dataLabelFontSize: 13, dataLabelFontFace: 'Arial', dataLabelColor: INK, dataLabelPosition: 'outEnd',
+      showValue: true, dataLabelFormatCode: '0', dataLabelFontSize: 13, dataLabelFontFace: FONT, dataLabelColor: INK, dataLabelPosition: 'outEnd',
       showValAxisTitle: false, showLegend: false,
     },
   );
@@ -282,7 +282,7 @@ function atAGlance(pptx: any, visits: VisitSession[], brand: string) {
       x: 0.85, y: 2.1, w: 5.2, h: 4.4, barDir: 'col', chartColors: [BRAND_BLUE], barGapWidthPct: 80,
       catAxisLabelFontFace: FONT, catAxisLabelFontSize: 11, catAxisLabelColor: INK,
       valAxisLabelFontSize: 10, valAxisLabelColor: GREY, valAxisMinVal: 0, valAxisLabelFormatCode: '0"%"', valGridLine: { style: 'none' },
-      showValue: true, dataLabelFormatCode: '0"%"', dataLabelFontSize: 12, dataLabelFontFace: 'Arial', dataLabelColor: INK, dataLabelPosition: 'outEnd',
+      showValue: true, dataLabelFormatCode: '0"%"', dataLabelFontSize: 12, dataLabelFontFace: FONT, dataLabelColor: INK, dataLabelPosition: 'outEnd',
       showValAxisTitle: true, valAxisTitle: 'اصطکاک کلی فروشگاه', valAxisTitleFontFace: FONT, valAxisTitleFontSize: 12, valAxisTitleColor: GREY,
       showLegend: false,
     },
@@ -310,8 +310,8 @@ function atAGlance(pptx: any, visits: VisitSession[], brand: string) {
       [{ name: 'سهم اصطکاک هر منطقه', labels: ZONES.map((z) => ZONE_EN[z]), values: zoneFr }],
       {
         x: 6.7, y: 4.45, w: 5.25, h: 2.08, chartColors: ZONES.map((z) => ZONE_COLOR[z]),
-        showPercent: true, showValue: false, dataLabelFormatCode: '0%', dataLabelFontSize: 11, dataLabelFontFace: 'Arial', dataLabelColor: INK,
-        showLegend: true, legendPos: 'r', legendFontFace: 'Arial', legendFontSize: 11,
+        showPercent: true, showValue: false, dataLabelFormatCode: '0%', dataLabelFontSize: 11, dataLabelFontFace: FONT, dataLabelColor: INK,
+        showLegend: true, legendPos: 'r', legendFontFace: FONT, legendFontSize: 11,
       },
     );
   }

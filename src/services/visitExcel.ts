@@ -40,7 +40,7 @@ export async function downloadVisitWorkbook(visit: VisitSession) {
   ws.getCell('D5').value = `نام ارزیاب:  ${visit.auditorName || ''}${visit.evaluatorCode ? ` (${visit.evaluatorCode})` : ''}`;
   const head = ws.getRow(8);
   head.values = ['گروه ', 'کد', 'موضوع', 'KPI', sectorHeader, 'Friction', 'توضیحات (فقط در موارد اصطکاک تکمیل شود)', 'شماره عکس'];
-  head.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  head.font = { name: 'IRANSans', bold: true, color: { argb: 'FFFFFFFF' } };
   head.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00A7F2' } };
   head.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
 
@@ -53,7 +53,7 @@ export async function downloadVisitWorkbook(visit: VisitSession) {
       // A label row opens every zone, like the template.
       const label = ws.getRow(rowNo++);
       label.getCell(1).value = visit.assessmentType === 'STORE' ? `${groupLabel(ind.group)}  ${ind.group}` : ind.group;
-      label.font = { bold: true };
+      label.font = { name: 'IRANSans', bold: true };
       lastZone = ind.group;
     }
     const numbers: number[] = [];
@@ -74,30 +74,35 @@ export async function downloadVisitWorkbook(visit: VisitSession) {
       resp?.answerState === 'FRICTION' ? notes : '',
       numbers.join('، '),
     ];
+    row.font = { name: 'IRANSans' };
     row.alignment = { vertical: 'top', wrapText: true };
     row.getCell(5).alignment = { horizontal: 'center', vertical: 'top' };
     row.getCell(6).alignment = { horizontal: 'center', vertical: 'top' };
-    if (resp?.answerState === 'FRICTION') row.getCell(6).font = { bold: true, color: { argb: 'FFD64545' } };
+    if (resp?.answerState === 'FRICTION') row.getCell(6).font = { name: 'IRANSans', bold: true, color: { argb: 'FFD64545' } };
   }
 
   // Friction-rate table: F% = FR / (Indicators − N/A), per zone and in total.
   const sum = wb.addWorksheet('Summary', { views: [{ rightToLeft: true }] });
   sum.columns = [{ width: 24 }, { width: 14 }, { width: 14 }, { width: 10 }, { width: 12 }];
-  sum.addRow(['', 'Indicators', 'FR Recorded', 'N/A', 'Weight']).font = { bold: true };
+  sum.addRow(['', 'Indicators', 'FR Recorded', 'N/A', 'Weight']).font = { name: 'IRANSans', bold: true };
   const rate = computeStoreFrictionRate(visit.indicators, visit.responses);
   const pct = (r: number) => `${Math.round(r * 100)}%`;
-  for (const z of rate.zones) sum.addRow([ZONE_EN[z.group] || z.group, z.indicators, z.frictions, z.notApplicable, pct(z.rate)]);
+  for (const z of rate.zones) sum.addRow([ZONE_EN[z.group] || z.group, z.indicators, z.frictions, z.notApplicable, pct(z.rate)]).font = { name: 'IRANSans' };
   const t = sum.addRow(['Total', rate.total.indicators, rate.total.frictions, rate.total.notApplicable, pct(rate.total.rate)]);
-  t.font = { bold: true, color: { argb: 'FF0070C0' } };
+  t.font = { name: 'IRANSans', bold: true, color: { argb: 'FF007DAA' } };
   sum.addRow([]);
-  sum.addRow(['موضوع', 'منطقه', 'شاخص', 'FR', 'نرخ اصطکاک']).font = { bold: true };
-  for (const topic of rate.topics) sum.addRow([topic.subject, groupLabel(topic.group), topic.indicators, topic.frictions, pct(topic.rate)]);
+  sum.addRow(['موضوع', 'منطقه', 'شاخص', 'FR', 'نرخ اصطکاک']).font = { name: 'IRANSans', bold: true };
+  for (const topic of rate.topics) sum.addRow([topic.subject, groupLabel(topic.group), topic.indicators, topic.frictions, pct(topic.rate)]).font = { name: 'IRANSans' };
 
   if (photos.length) {
     const ps = wb.addWorksheet('عکس‌ها', { views: [{ rightToLeft: true }] });
     ps.columns = [{ width: 12 }, { width: 12 }, { width: 40 }, { width: 80 }];
-    ps.addRow(['شماره عکس', 'کد شاخص', 'توضیح', 'نشانی تصویر']).font = { bold: true };
-    photos.forEach((p) => ps.addRow([p.n, p.code, p.caption, p.url.startsWith('data:') ? '(ذخیره‌شده روی دستگاه)' : p.url]));
+    ps.addRow(['شماره عکس', 'کد شاخص', 'توضیح', 'نشانی تصویر']).font = { name: 'IRANSans', bold: true };
+    photos.forEach((p) => (ps.addRow([p.n, p.code, p.caption, p.url.startsWith('data:') ? '(ذخیره‌شده روی دستگاه)' : p.url]).font = { name: 'IRANSans' }));
+  }
+
+  for (const cellAddr of ['A2', 'A3', 'A4', 'A5', 'D3', 'D4', 'D5']) {
+    ws.getCell(cellAddr).font = { name: 'IRANSans' };
   }
 
   const buffer = await wb.xlsx.writeBuffer();
