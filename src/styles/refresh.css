@@ -646,3 +646,25 @@ svg.lucide { stroke-width: 1.75px; }
 .pivot-table thead th:last-child, .pivot-table tbody td:last-child, .pivot-table tfoot td:last-child { text-align: right; min-width: 200px; }
 .pivot-table .pivot-codes { max-width: 340px; line-height: 1.6; }
 .pivot-table thead th span { white-space: nowrap; }
+
+/* Retail Solutions report theme: brand blue (#00A7F2), white, gray, and deep navy/black */
+.fr-report,
+#official-report-content {
+  --fr-mark: #00A7F2;
+  --fr-mark-fill: rgba(0, 167, 242, 0.14);
+  --zone-FLOOR: #00A7F2;
+  --zone-SERVICES: #0077B6;
+  --zone-TEAM: #38BDF8;
+  --zone-PRODUCT: #64748B;
+  --zone-CASH: #94A3B8;
+}
+[data-theme='light'] .fr-report,
+[data-theme='light'] #official-report-content {
+  --fr-mark: #00A7F2;
+  --fr-mark-fill: rgba(0, 167, 242, 0.12);
+  --zone-FLOOR: #00A7F2;
+  --zone-SERVICES: #0077B6;
+  --zone-TEAM: #16213E;
+  --zone-PRODUCT: #475569;
+  --zone-CASH: #94A3B8;
+}

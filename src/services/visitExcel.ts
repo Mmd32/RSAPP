@@ -40,7 +40,8 @@ export async function downloadVisitWorkbook(visit: VisitSession) {
   ws.getCell('D5').value = `نام ارزیاب:  ${visit.auditorName || ''}${visit.evaluatorCode ? ` (${visit.evaluatorCode})` : ''}`;
   const head = ws.getRow(8);
   head.values = ['گروه ', 'کد', 'موضوع', 'KPI', sectorHeader, 'Friction', 'توضیحات (فقط در موارد اصطکاک تکمیل شود)', 'شماره عکس'];
-  head.font = { bold: true };
+  head.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  head.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00A7F2' } };
   head.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
 
   const photos: { n: number; code: string; caption: string; url: string }[] = [];

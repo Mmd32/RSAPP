@@ -11,8 +11,8 @@ import {
 import { faDigits } from '../utils/format';
 
 /*
- * PowerPoint export of the FR reports, following the report template:
- * purple corner, grey title at the right, purple framed charts, logo strip at the bottom.
+ * PowerPoint export of the FR reports, following the Retail Solutions theme:
+ * brand blue (#00A7F2), white, gray, and deep navy/black.
  *
  *   Business deck: «ارزیابی فروشگاه‌ها در یک نگاه», «رتبه‌بندی فروشگاه‌ها بر حسب گروه Friction»,
  *                  «مقایسه نمودار اصطکاک» (6 stores per slide), then for every store its
@@ -21,16 +21,16 @@ import { faDigits } from '../utils/format';
  * Charts are native PowerPoint charts, so they stay editable after download.
  */
 
-const PURPLE = '7B61FF';
-const GREY = '7F7F7F';
-const INK = '262626';
-const BLUE = '0070C0';
+const BRAND_BLUE = '00A7F2';
+const GREY = '64748B';
+const INK = '16213E';
+const BLUE = '007DAA';
 const FONT = 'Tahoma';
 const ZONES = ['FLOOR', 'SERVICES', 'TEAM', 'PRODUCT', 'CASH'];
 const ZONE_FA: Record<string, string> = { FLOOR: 'محوطه فروشگاه', SERVICES: 'کیفیت سرویس', TEAM: 'تیم فروشگاه', PRODUCT: 'محصول', CASH: 'صندوق' };
 const ZONE_HEAD: Record<string, string> = { FLOOR: 'محوطه فروش', SERVICES: 'کیفیت سرویس', TEAM: 'پرسنل', PRODUCT: 'محصول', CASH: 'صندوق (پرداخت)' };
 const ZONE_EN: Record<string, string> = { FLOOR: 'Floor', SERVICES: 'Services', TEAM: 'Team', PRODUCT: 'Product', CASH: 'Cash' };
-const ZONE_COLOR: Record<string, string> = { FLOOR: '3987E5', SERVICES: 'D95926', TEAM: '199E70', PRODUCT: 'C98500', CASH: 'D55181' };
+const ZONE_COLOR: Record<string, string> = { FLOOR: '00A7F2', SERVICES: '0077B6', TEAM: '16213E', PRODUCT: '475569', CASH: '94A3B8' };
 
 type Slide = any;
 
@@ -49,24 +49,24 @@ function jalali(iso?: string): string {
 function frame(pptx: any, title: string, brand: string): Slide {
   const slide = pptx.addSlide();
   slide.background = { color: 'FFFFFF' };
-  // The purple rounded corner at the top left.
-  slide.addShape('roundRect', { x: -0.5, y: 0.52, w: 0.95, h: 0.95, rectRadius: 0.12, rotate: 45, fill: { color: PURPLE }, line: { color: PURPLE } });
-  slide.addText(title, { x: 0.9, y: 0.35, w: 11.4, h: 1.1, fontFace: FONT, fontSize: 34, bold: true, color: GREY, align: 'right', valign: 'middle', rtlMode: true, fit: 'shrink' });
+  // The Retail Solutions blue corner at the top left.
+  slide.addShape('roundRect', { x: -0.5, y: 0.52, w: 0.95, h: 0.95, rectRadius: 0.12, rotate: 45, fill: { color: BRAND_BLUE }, line: { color: BRAND_BLUE } });
+  slide.addText(title, { x: 0.9, y: 0.35, w: 11.4, h: 1.1, fontFace: FONT, fontSize: 34, bold: true, color: INK, align: 'right', valign: 'middle', rtlMode: true, fit: 'shrink' });
   // Logo strip: the company mark at the left, the retailer in the middle.
   slide.addShape('rect', { x: 0.1, y: 6.85, w: 0.72, h: 0.55, fill: { color: 'FFFFFF' }, line: { color: INK, width: 1.5 } });
-  slide.addText([{ text: 'RETAIL', options: { color: GREY, fontSize: 9, breakLine: true } }, { text: 'Solutions', options: { color: '00B0F0', fontSize: 8 } }], { x: 0.12, y: 6.9, w: 0.68, h: 0.45, fontFace: 'Arial', align: 'center', valign: 'middle', margin: 0 });
+  slide.addText([{ text: 'RETAIL', options: { color: GREY, fontSize: 9, breakLine: true } }, { text: 'Solutions', options: { color: BRAND_BLUE, fontSize: 8 } }], { x: 0.12, y: 6.9, w: 0.68, h: 0.45, fontFace: 'Arial', align: 'center', valign: 'middle', margin: 0 });
   slide.addText(brand, { x: 4.9, y: 6.85, w: 3.5, h: 0.55, fontFace: FONT, fontSize: 20, bold: true, color: GREY, align: 'center', valign: 'middle', rtlMode: true });
   return slide;
 }
 
-/** Purple framed area for a chart or a table. */
+/** Brand-blue framed area for a chart or a table. */
 function box(slide: Slide, x: number, y: number, w: number, h: number) {
-  slide.addShape('roundRect', { x, y, w, h, rectRadius: 0.12, fill: { color: 'FFFFFF' }, line: { color: PURPLE, width: 1.75 } });
+  slide.addShape('roundRect', { x, y, w, h, rectRadius: 0.12, fill: { color: 'FFFFFF' }, line: { color: BRAND_BLUE, width: 1.75 } });
 }
 
-/** Small purple tab with a store name, sitting on the frame. */
+/** Small brand-blue tab with a store name, sitting on the frame. */
 function tab(slide: Slide, text: string, x: number, y: number, w: number, h = 0.32) {
-  slide.addText(text, { x, y, w, h, fontFace: FONT, fontSize: h < 0.3 ? 11 : 13, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', rtlMode: true, shape: 'roundRect', rectRadius: 0.06, fill: { color: PURPLE } });
+  slide.addText(text, { x, y, w, h, fontFace: FONT, fontSize: h < 0.3 ? 11 : 13, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', rtlMode: true, shape: 'roundRect', rectRadius: 0.06, fill: { color: BRAND_BLUE } });
 }
 
 /** Red-to-green arrow: the highest friction is at the top. */
@@ -96,7 +96,7 @@ function radar(pptx: any, slide: Slide, rate: StoreFrictionRate, x: number, y: n
     // chart, so the texts cannot run into each other.
     [{ name: 'نرخ اصطکاک (٪)', labels: ZONES.map((z) => `${ZONE_FA[z]}\n${z} ${pctNum(map[z]?.rate || 0)}%`), values: ZONES.map((z) => pctNum(map[z]?.rate || 0)) }],
     {
-      x, y, w, h, radarStyle: 'standard', chartColors: [PURPLE], lineSize: 2.5, ...(plot ? { layout: plot } : {}),
+      x, y, w, h, radarStyle: 'standard', chartColors: [BRAND_BLUE], lineSize: 2.5, ...(plot ? { layout: plot } : {}),
       catAxisLabelFontFace: FONT, catAxisLabelFontSize: fontSize, catAxisLabelColor: INK,
       valAxisHidden: true, valAxisMinVal: 0, valAxisMaxVal: axisMax, valGridLine: { color: 'E5E7EB', size: 0.75 },
       showValue: false, showLegend: false,
@@ -158,7 +158,7 @@ function topTen(pptx: any, visit: VisitSession) {
     pptx.charts.BAR,
     [{ name: 'اصطکاک کلی فروشگاه', labels: top.map((t) => clip(t.subject, 30)), values: top.map((t) => pctNum(t.rate)) }],
     {
-      x: 0.9, y: 2.05, w: 11.75, h: 4.45, barDir: 'col', chartColors: [PURPLE], barGapWidthPct: 60,
+      x: 0.9, y: 2.05, w: 11.75, h: 4.45, barDir: 'col', chartColors: [BRAND_BLUE], barGapWidthPct: 60,
       catAxisLabelFontFace: FONT, catAxisLabelFontSize: 11, catAxisLabelColor: INK,
       valAxisHidden: true, valGridLine: { style: 'none' }, valAxisMinVal: 0,
       showValue: true, dataLabelFormatCode: '0.0"%"', dataLabelFontSize: 13, dataLabelFontFace: 'Arial', dataLabelColor: INK, dataLabelPosition: 'outEnd',
@@ -193,7 +193,7 @@ function topTenByCountSlide(pptx: any, rate: StoreFrictionRate, title: string, b
     pptx.charts.BAR,
     [{ name: 'تعداد اصطکاک', labels: top.map((t) => clip(t.subject, 30)), values: top.map((t) => t.frictions) }],
     {
-      x: 0.9, y: 2.05, w: 11.75, h: 4.45, barDir: 'col', chartColors: [PURPLE], barGapWidthPct: 60,
+      x: 0.9, y: 2.05, w: 11.75, h: 4.45, barDir: 'col', chartColors: [BRAND_BLUE], barGapWidthPct: 60,
       catAxisLabelFontFace: FONT, catAxisLabelFontSize: 11, catAxisLabelColor: INK,
       valAxisHidden: true, valGridLine: { style: 'none' }, valAxisMinVal: 0,
       showValue: true, dataLabelFormatCode: '0', dataLabelFontSize: 13, dataLabelFontFace: 'Arial', dataLabelColor: INK, dataLabelPosition: 'outEnd',
@@ -214,7 +214,7 @@ function rankByZone(pptx: any, visits: VisitSession[], brand: string) {
   const rowH = Math.min(0.72, 4.5 / Math.max(n, 1));
   ZONES.forEach((z, c) => {
     const x = right - colW - c * (colW + gap);
-    slide.addText(ZONE_HEAD[z], { x, y: 1.87, w: colW, h: headH, fontFace: FONT, fontSize: 15, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', rtlMode: true, shape: 'roundRect', rectRadius: 0.1, fill: { color: PURPLE } });
+    slide.addText(ZONE_HEAD[z], { x, y: 1.87, w: colW, h: headH, fontFace: FONT, fontSize: 15, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', rtlMode: true, shape: 'roundRect', rectRadius: 0.1, fill: { color: BRAND_BLUE } });
     const sorted = [...rated].sort((a, b) => (b.map[z]?.rate || 0) - (a.map[z]?.rate || 0));
     // Equal rates share one cell: "A/B".
     const cells: string[] = [];
@@ -227,7 +227,7 @@ function rankByZone(pptx: any, visits: VisitSession[], brand: string) {
     for (let i = 0; i < n; i++) {
       slide.addText(cells[i] || '', {
         x, y: 1.87 + headH + 0.08 + i * (rowH + 0.08), w: colW, h: rowH, fontFace: FONT, fontSize: 15, bold: true, color: INK, align: 'center', valign: 'middle', rtlMode: true,
-        shape: 'roundRect', rectRadius: 0.1, fill: { color: i % 2 === 0 ? 'E7E6E6' : 'A6A6A6' },
+        shape: 'roundRect', rectRadius: 0.1, fill: { color: i % 2 === 0 ? 'F1F5F9' : 'E2E8F0' },
       });
     }
   });
@@ -279,7 +279,7 @@ function atAGlance(pptx: any, visits: VisitSession[], brand: string) {
     pptx.charts.BAR,
     [{ name: 'اصطکاک کلی فروشگاه', labels: rows.map((r) => clip(r.name, 16)), values: rows.map((r) => pctNum(r.rate.total.rate)) }],
     {
-      x: 0.85, y: 2.1, w: 5.2, h: 4.4, barDir: 'col', chartColors: [PURPLE], barGapWidthPct: 80,
+      x: 0.85, y: 2.1, w: 5.2, h: 4.4, barDir: 'col', chartColors: [BRAND_BLUE], barGapWidthPct: 80,
       catAxisLabelFontFace: FONT, catAxisLabelFontSize: 11, catAxisLabelColor: INK,
       valAxisLabelFontSize: 10, valAxisLabelColor: GREY, valAxisMinVal: 0, valAxisLabelFormatCode: '0"%"', valGridLine: { style: 'none' },
       showValue: true, dataLabelFormatCode: '0"%"', dataLabelFontSize: 12, dataLabelFontFace: 'Arial', dataLabelColor: INK, dataLabelPosition: 'outEnd',
@@ -289,11 +289,11 @@ function atAGlance(pptx: any, visits: VisitSession[], brand: string) {
   );
 
   box(slide, 6.62, 2.0, 5.4, 2.25);
-  const hdr = ['فروشگاه', 'تعداد Friction', 'N/A', 'اصطکاک کلی'].map((t) => cell(t, { bold: true, color: 'FFFFFF', fill: { color: PURPLE }, fontFace: FONT, fontSize: 13, border: { type: 'solid', pt: 1, color: 'FFFFFF' } }));
+  const hdr = ['فروشگاه', 'تعداد Friction', 'N/A', 'اصطکاک کلی'].map((t) => cell(t, { bold: true, color: 'FFFFFF', fill: { color: BRAND_BLUE }, fontFace: FONT, fontSize: 13, border: { type: 'solid', pt: 1, color: 'FFFFFF' } }));
   const shown = rows.slice(0, 8);
   const body = shown.map((r, i) =>
     [r.name, faDigits(r.rate.total.frictions), faDigits(r.rate.total.notApplicable), `٪${faDigits(Math.round(r.rate.total.rate * 100))}`].map((t) =>
-      cell(t, { fontFace: FONT, fontSize: 12, bold: true, fill: { color: i % 2 === 0 ? 'D9E1F2' : 'EDF1F9' }, border: { type: 'solid', pt: 1, color: 'FFFFFF' }, rtlMode: true }),
+      cell(t, { fontFace: FONT, fontSize: 12, bold: true, fill: { color: i % 2 === 0 ? 'E6F6FE' : 'F8FAFC' }, border: { type: 'solid', pt: 1, color: 'FFFFFF' }, rtlMode: true }),
     ),
   );
   const rowH = Math.min(0.34, 1.5 / Math.max(shown.length + 1, 1));
