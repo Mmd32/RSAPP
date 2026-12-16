@@ -1261,10 +1261,15 @@ async function polishPptxXml(rawBuffer: ArrayBuffer): Promise<Blob> {
           `<c:marker><c:symbol val="circle"/><c:size val="7"/><c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="22225" cap="flat"><a:solidFill><a:srgbClr val="${BRAND_BLUE}"/></a:solidFill><a:prstDash val="solid"/></a:ln></c:spPr></c:marker>`,
         );
 
-        // 2. Category axis: add 5 radial spider-web spokes (majorGridlines), subtle outer ring, bold labels, no ticks.
+        // 2. Category axis: insert 5 radial spider-web spokes (<c:majorGridlines>) BEFORE <c:numFmt>
+        //    per ECMA-376 CT_CatAx sequence (axPos -> majorGridlines -> numFmt -> majorTickMark).
+        xml = xml.replace(
+          /(<c:catAx>[\s\S]*?)(<c:numFmt\b)/,
+          '$1<c:majorGridlines><c:spPr><a:ln w="9525" cap="flat"><a:solidFill><a:srgbClr val="CBD5E1"/></a:solidFill><a:prstDash val="solid"/></a:ln></c:spPr></c:majorGridlines>$2',
+        );
         xml = xml.replace(
           /(<c:catAx>[\s\S]*?)<c:majorTickMark val="[^"]*"\/>/,
-          '$1<c:majorGridlines><c:spPr><a:ln w="9525" cap="flat"><a:solidFill><a:srgbClr val="CBD5E1"/></a:solidFill><a:prstDash val="solid"/></a:ln></c:spPr></c:majorGridlines><c:majorTickMark val="none"/>',
+          '$1<c:majorTickMark val="none"/>',
         );
         xml = xml.replace(
           /(<c:catAx>[\s\S]*?<a:srgbClr val=")888888(")/,
