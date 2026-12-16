@@ -1454,8 +1454,10 @@ async function polishPptxXml(rawBuffer: ArrayBuffer): Promise<Blob> {
       zip.file(fileName, xml);
     } else if (/^ppt\/charts\/chart\d+\.xml$/.test(fileName)) {
       let xml = await zip.file(fileName)!.async('string');
-      // Ensure every chart run (axes, data labels, legends) sets Latin + EA + Complex Script (Persian) to Vazirmatn
+      // Ensure every chart run (axes, data labels, legends) sets Latin + EA + Complex Script (Persian) to Vazirmatn.
+      // Strip any pre-existing <a:ea>/<a:cs> first so we never emit duplicate <a:cs> elements (ECMA-376 maxOccurs="1").
       xml = xml
+        .replace(/<a:(?:ea|cs)\b[^>]*\/>/g, '')
         .replace(/<a:latin typeface="[^"]*"[^>]*\/>/g, fontTriple)
         .replace(/lang="en-US"/g, 'lang="fa-IR"');
 
