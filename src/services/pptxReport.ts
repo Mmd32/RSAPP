@@ -719,23 +719,34 @@ function atAGlance(pptx: any, visits: VisitSession[]) {
   const zoneFr = ZONES.map((z) => rows.reduce((n, r) => n + (zoneRateMap(r.rate)[z]?.frictions || 0), 0));
   const totalFr = zoneFr.reduce((a, b) => a + b, 0);
   if (totalFr > 0) {
-    // Dynamic insight on the left side of the pie box, matching slide6.xml (x=6.73..8.55)
+    // Two concise analytical bullets on the left side of the pie box, matching slide6.xml
     const rankedZones = ZONES.map((z, idx) => ({ z, count: zoneFr[idx] })).sort((a, b) => b.count - a.count);
     const top1Share = Math.round((rankedZones[0].count / totalFr) * 100);
+    const top2Share = rankedZones[1] ? Math.round(((rankedZones[0].count + rankedZones[1].count) / totalFr) * 100) : top1Share;
     slide.addText(
-      `* ${faDigits(top1Share)}٪ از کل اصطکاک‌های شناسایی‌شده مربوط به بخش «${ZONE_FA[rankedZones[0].z]}» است.`,
+      [
+        {
+          text: `* ${faDigits(top1Share)}٪ از کل اصطکاک‌های شناسایی‌شده مربوط به بخش «${ZONE_FA[rankedZones[0].z]}» است.\n\n`,
+          options: { color: INK },
+        },
+        {
+          text: rankedZones[1]?.count
+            ? `* در مجموع ${faDigits(top2Share)}٪ از کل اصطکاک‌ها در دو بخش «${ZONE_FA[rankedZones[0].z]}» و «${ZONE_FA[rankedZones[1].z]}» متمرکز شده‌اند.`
+            : `* تمرکز اصلی بهبود تجربه مشتری در بخش «${ZONE_FA[rankedZones[0].z]}» قرار دارد.`,
+          options: { color: GREY },
+        },
+      ],
       {
         x: 6.76,
-        y: 4.62,
-        w: 1.85,
-        h: 1.8,
+        y: 4.56,
+        w: 1.88,
+        h: 1.9,
         fontFace: FONT,
-        fontSize: 11,
-        color: INK,
+        fontSize: 10,
         align: 'right',
         valign: 'middle',
         rtlMode: true,
-        lineSpacingMultiple: 1.3,
+        lineSpacingMultiple: 1.25,
       },
     );
 
@@ -1140,33 +1151,232 @@ function commonTopTenSlide(pptx: any, visits: VisitSession[]) {
     return;
   }
 
-  slide.addChart(
-    pptx.charts.BAR,
-    [{ name: 'تعداد اصطکاک', labels: top.map((t) => clip(t.subject, 26)), values: top.map((t) => t.frictions) }],
-    {
+  const labels = top.map((t) => clip(t.subject, 22));
+  const seriesColors = ['00A7F2', '0077B6', '16213E', '475569', '94A3B8', '38BDF8', '0284C7', '334155'];
+
+  // Multi-branch grouped column chart matching Slide 24 (image36.png) when 2+ branches exist
+  const chartSeries =
+    visits.length >= 2
+      ? visits.slice(0, 6).map((v) => {
+          const vRate = computeStoreFrictionRate(v.indicators, v.responses);
+          const vZoneMap = zoneRateMap(vRate);
+          const tMap = new Map(vRate.topics.map((tp) => [`${tp.group}::${tp.subject}`, tp]));
+          return {
+            name: clip(v.branchName, 16),
+            labels,
+            values: top.map((t) => {
+              const found = tMap.get(`${t.group}::${t.subject}`);
+              if (!found) return 0;
+              const z = vZoneMap[t.group];
+              const zAssessable = z ? z.indicators - z.notApplicable : 0;
+              return zAssessable > 0 ? pctNum(found.frictions / zAssessable) : pctNum(found.rate);
+            }),
+          };
+        })
+      : [
+          {
+            name: 'تعداد اصطکاک',
+            labels,
+            values: top.map((t) => t.frictions),
+          },
+        ];
+
+  const isMultiBranch = visits.length >= 2;
+  slide.addChart(pptx.charts.BAR, chartSeries, {
+    x: 0.9,
+    y: 3.88,
+    w: 11.05,
+    h: 2.64,
+    barDir: 'col',
+    barGrouping: 'clustered',
+    chartColors: isMultiBranch ? seriesColors.slice(0, chartSeries.length) : [BRAND_BLUE],
+    barGapWidthPct: isMultiBranch ? 75 : 65,
+    catAxisLabelFontFace: FONT,
+    catAxisLabelFontSize: 9.5,
+    catAxisLabelColor: INK,
+    valAxisHidden: !isMultiBranch,
+    valAxisLabelFontFace: FONT,
+    valAxisLabelFontSize: 9,
+    valAxisLabelColor: GREY,
+    valAxisMinVal: 0,
+    valAxisLabelFormatCode: isMultiBranch ? '0"%"' : '0',
+    valGridLine: isMultiBranch ? { color: 'E2E8F0', size: 0.5 } : { style: 'none' },
+    showValue: true,
+    dataLabelFormatCode: isMultiBranch ? '0"%"' : '0',
+    dataLabelFontSize: isMultiBranch ? 8.5 : 11.5,
+    dataLabelFontFace: FONT,
+    dataLabelColor: INK,
+    dataLabelPosition: 'outEnd',
+    showValAxisTitle: false,
+    showLegend: isMultiBranch,
+    legendPos: 'r',
+    legendFontFace: FONT,
+    legendFontSize: 9.5,
+  });
+}
+
+/* --- Summary («جمع‌بندی», matching slide19 & slide20) --------------------- */
+
+function summarySlides(pptx: any, visits: VisitSession[]) {
+  const brandRate = computeFrictionRate(visits);
+  // Collect top topics per zone with real recorded statements/comments
+  const items: { zone: string; topic: string; details: string }[] = [];
+
+  for (const z of ZONES) {
+    const zoneTopics = brandRate.topics
+      .filter((t) => t.group === z && t.frictions > 0)
+      .sort((a, b) => b.frictions - a.frictions)
+      .slice(0, 3);
+
+    for (const tp of zoneTopics) {
+      const statements = new Set<string>();
+      for (const v of visits) {
+        for (const ind of v.indicators) {
+          if (ind.group !== z || ind.subject !== tp.subject) continue;
+          const resp = v.responses?.[ind.id];
+          if (resp?.answerState === 'FRICTION') {
+            const text = resp.comment?.trim() || ind.statement?.trim();
+            if (text) statements.add(clip(text, 88));
+          }
+          if (statements.size >= 2) break;
+        }
+        if (statements.size >= 2) break;
+      }
+      items.push({
+        zone: ZONE_FA[z],
+        topic: `${tp.subject} (${faDigits(tp.frictions)})`,
+        details: [...statements].join('\n') || `${faDigits(tp.frictions)} مورد اصطکاک ثبت‌شده در شعب`,
+      });
+    }
+  }
+
+  if (!items.length) return;
+
+  // Paginate up to 6 rows per slide (matching slide19.xml row height 0.74)
+  const perSlide = 6;
+  for (let start = 0; start < items.length; start += perSlide) {
+    const chunk = items.slice(start, start + perSlide);
+    const slide = frame(pptx, 'جمع‌بندی', 'left');
+    const rowH = Math.min(0.76, 5.2 / Math.max(chunk.length, 1) - 0.06);
+
+    chunk.forEach((row, idx) => {
+      const y = 1.45 + idx * (rowH + 0.08);
+      // Rightmost zone badge (x=11.04, w=1.05)
+      pill(slide, row.zone, 11.04, y, 1.05, rowH, 11);
+      // Middle topic box (x=8.85, w=2.06)
+      box(slide, 8.85, y, 2.06, rowH, 'F8FAFC');
+      slide.addText(row.topic, {
+        x: 8.92,
+        y: y + 0.04,
+        w: 1.92,
+        h: rowH - 0.08,
+        fontFace: FONT,
+        fontSize: 11,
+        bold: true,
+        color: INK,
+        align: 'center',
+        valign: 'middle',
+        rtlMode: true,
+        fit: 'shrink',
+      });
+      // Left findings box (x=0.75, w=7.96)
+      box(slide, 0.75, y, 7.96, rowH, 'FFFFFF');
+      slide.addText(row.details, {
+        x: 0.9,
+        y: y + 0.05,
+        w: 7.66,
+        h: rowH - 0.1,
+        fontFace: FONT,
+        fontSize: 11,
+        color: INK,
+        align: 'right',
+        valign: 'middle',
+        rtlMode: true,
+        fit: 'shrink',
+        lineSpacingMultiple: 1.2,
+      });
+    });
+  }
+}
+
+/* --- Recommendations («راهکارها», matching slide21) ----------------------- */
+
+const ZONE_ACTION_PILLAR: Record<string, string> = {
+  FLOOR: 'طراحی برندمحور و تجربه‌محور فضا',
+  SERVICES: 'ارتقای استاندارد خدمات و شفاف‌سازی',
+  TEAM: 'ارتقای تصویر حرفه‌ای و مهارت تیم',
+  PRODUCT: 'معرفی و دسترس‌پذیری درست محصول',
+  CASH: 'بهینه‌سازی سرعت و تجربهٔ صندوق',
+};
+
+function recommendationsSlide(pptx: any, visits: VisitSession[]) {
+  const brandRate = computeFrictionRate(visits);
+  const activeZones = ZONES.filter((z) => (zoneRateMap(brandRate)[z]?.frictions || 0) > 0);
+  if (!activeZones.length) return;
+
+  const slide = frame(pptx, 'راهکارها', 'left');
+  const rowH = Math.min(1.24, 5.25 / activeZones.length - 0.08);
+
+  activeZones.forEach((z, idx) => {
+    const y = 1.45 + idx * (rowH + 0.08);
+
+    // Collect evaluator recommendations first; fall back to actionable bullets from top topics
+    const recs = new Set<string>();
+    for (const v of visits) {
+      for (const ind of v.indicators) {
+        if (ind.group !== z) continue;
+        const resp = v.responses?.[ind.id];
+        if (resp?.answerState === 'FRICTION' && resp.recommendation?.trim()) {
+          recs.add(clip(resp.recommendation.trim(), 90));
+        }
+        if (recs.size >= 3) break;
+      }
+      if (recs.size >= 3) break;
+    }
+
+    if (recs.size === 0) {
+      const topZoneTopics = brandRate.topics
+        .filter((t) => t.group === z && t.frictions > 0)
+        .sort((a, b) => b.frictions - a.frictions)
+        .slice(0, 3);
+      for (const tp of topZoneTopics) {
+        recs.add(`اصلاح و استانداردسازی وضعیت «${tp.subject}» (${faDigits(tp.frictions)} مورد اصطکاک)`);
+      }
+    }
+
+    pill(slide, ZONE_FA[z], 11.04, y, 1.05, rowH, 11);
+    box(slide, 8.85, y, 2.06, rowH, 'F8FAFC');
+    slide.addText(ZONE_ACTION_PILLAR[z] || ZONE_FA[z], {
+      x: 8.92,
+      y: y + 0.05,
+      w: 1.92,
+      h: rowH - 0.1,
+      fontFace: FONT,
+      fontSize: 11.5,
+      bold: true,
+      color: INK,
+      align: 'center',
+      valign: 'middle',
+      rtlMode: true,
+      fit: 'shrink',
+    });
+
+    box(slide, 0.75, y, 7.96, rowH, 'FFFFFF');
+    slide.addText([...recs].map((r) => `• ${r}`).join('\n'), {
       x: 0.9,
-      y: 3.9,
-      w: 11.05,
-      h: 2.6,
-      barDir: 'col',
-      chartColors: [BRAND_BLUE],
-      barGapWidthPct: 65,
-      catAxisLabelFontFace: FONT,
-      catAxisLabelFontSize: 10,
-      catAxisLabelColor: INK,
-      valAxisHidden: true,
-      valGridLine: { style: 'none' },
-      valAxisMinVal: 0,
-      showValue: true,
-      dataLabelFormatCode: '0',
-      dataLabelFontSize: 11.5,
-      dataLabelFontFace: FONT,
-      dataLabelColor: INK,
-      dataLabelPosition: 'outEnd',
-      showValAxisTitle: false,
-      showLegend: false,
-    },
-  );
+      y: y + 0.06,
+      w: 7.66,
+      h: rowH - 0.12,
+      fontFace: FONT,
+      fontSize: 11,
+      color: INK,
+      align: 'right',
+      valign: 'middle',
+      rtlMode: true,
+      fit: 'shrink',
+      lineSpacingMultiple: 1.25,
+    });
+  });
 }
 
 /* --- Closing Slide («با تشکر از شما», matching slide22.xml) ---------------- */
@@ -1396,6 +1606,8 @@ export async function buildBusinessDeck(
 
   rankByZone(pptx, orderedBranches);
   commonTopTenSlide(pptx, orderedBranches);
+  summarySlides(pptx, orderedBranches);
+  recommendationsSlide(pptx, orderedBranches);
   closingSlide(pptx);
 
   return { blob: await toBlob(pptx), fileName: deckFileName('Business') };
