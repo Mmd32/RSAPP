@@ -950,7 +950,11 @@ export const App: React.FC = () => {
       answerState: state,
       // Frictions are recorded as yes/no; no severity is kept.
       severity: undefined,
-      answeredAt: new Date().toISOString(),
+      // Clear friction-only details when switching away from FRICTION.
+      ...(state !== 'FRICTION'
+        ? { comment: undefined, recommendation: undefined, photos: [] }
+        : {}),
+      answeredAt: state === 'UNANSWERED' ? undefined : new Date().toISOString(),
     };
 
     const updatedSession = {
@@ -1125,6 +1129,46 @@ export const App: React.FC = () => {
     } else {
       setViewMode('ARCHIVE');
     }
+  };
+
+  /**
+   * Reopens a submitted or approved questionnaire into IN_PROGRESS so an
+   * authorized user (e.g. Admin / Supervisor with fill permission) can fix
+   * mistaken answers, remove frictions, and re-submit.
+   */
+  const handleEditVisit = async (visit: VisitSession) => {
+    if (!can.fieldWork || !can.review) return;
+    await VisitSync.flush(currentTenantId);
+
+    const recorded = pastVisits.find((v) => v.id === visit.id) || visit;
+    const reopened: VisitSession = {
+      ...recorded,
+      status: 'IN_PROGRESS',
+    };
+
+    VisitSync.queue(reopened, currentTenantId);
+    const ok = await VisitSync.flush(currentTenantId);
+    if (!ok) {
+      alert(`بازگشایی پرسشنامه برای ویرایش انجام نشد.\n${VisitSync.lastError || ''}`);
+      return;
+    }
+
+    setActiveSession(reopened);
+    setReviewVisit(null);
+    setSentVisit(null);
+    setViewedVisit(null);
+    setAuditFilter('ALL');
+    setSearchQuery('');
+    setCurrentQuestionIndex(0);
+    if (reopened.indicators?.length > 0) setCurrentStage(reopened.indicators[0].group);
+    try {
+      localStorage.setItem(activeVisitKey, JSON.stringify(reopened));
+    } catch (e) {
+      console.error('Storage error', e);
+    }
+    upsertPastVisit(reopened);
+    setResumeCandidate(null);
+    setViewMode('AUDIT');
   };
 
   const handleSubmitVisit = async () => {
@@ -1978,6 +2022,7 @@ export const App: React.FC = () => {
             canStart={can.fieldWork}
             onReport={() => { setViewedVisit(sentVisit); setViewMode('REPORT'); }}
             onReview={() => handleOpenArchivedVisit(sentVisit)}
+            onEdit={can.fieldWork && can.review ? () => handleEditVisit(sentVisit) : undefined}
             onNewVisit={() => setViewMode('WIZARD')}
             onArchive={() => setViewMode('ARCHIVE')}
           />
@@ -2026,6 +2071,7 @@ export const App: React.FC = () => {
               visit={reviewVisit}
               onApproveVisit={handleApproveVisit}
               onRequestRevision={handleRequestRevision}
+              onEditVisit={can.fieldWork && can.review ? () => handleEditVisit(reviewVisit) : undefined}
               onBackToDashboard={() => setReviewVisit(null)}
               onCreateCorrectiveAction={can.createActions ? handleCreateCorrectiveAction : undefined}
             />
@@ -2063,6 +2109,7 @@ export const App: React.FC = () => {
               visit={reportVisit}
               historyVisits={reportVisits}
               onBackToDashboard={() => setViewMode('ARCHIVE')}
+              onEditVisit={can.fieldWork && can.review ? () => handleEditVisit(reportVisit) : undefined}
               onCreateCorrectiveAction={handleCreateCorrectiveAction}
             />
           )}
@@ -2116,6 +2163,7 @@ export const App: React.FC = () => {
               loadError={visitsLoadError}
               onRefresh={loadPastVisits}
               onOpenVisit={handleOpenArchivedVisit}
+              onEditVisit={can.fieldWork && can.review ? handleEditVisit : undefined}
               canViewReports={can.reports}
             />
           )}

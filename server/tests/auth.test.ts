@@ -518,6 +518,20 @@ try {
     assert.equal(saved.supervisorName, 'سرپرست');
   });
 
+  await test('supervisor can reopen an approved visit to fix answers, evaluator still cannot', async () => {
+    const blocked = await evaluator.req('POST', '/visits', visit({ status: 'IN_PROGRESS' }));
+    assert.equal(blocked.status, 409);
+    assert.equal(blocked.json.code, 'LOCKED');
+
+    const reopened = await supervisor.req('POST', '/visits', visit({ status: 'IN_PROGRESS', responses: { ind_1: { answerState: 'NO_FRICTION' } } }));
+    assert.equal(reopened.status, 201);
+    assert.equal(reopened.json.status, 'IN_PROGRESS');
+    assert.equal(reopened.json.responses.ind_1.answerState, 'NO_FRICTION');
+
+    assert.equal((await supervisor.req('POST', '/visits', visit({ status: 'SUBMITTED' }))).status, 201);
+    assert.equal((await supervisor.req('POST', '/visits', visit({ status: 'APPROVED' }))).status, 201);
+  });
+
   await test('read-only roles cannot write visits', async () => {
     assert.equal((await manager.req('POST', '/visits', visit({ id: 'v2' }))).status, 403);
     assert.equal((await manager.req('GET', '/visits')).json.length, 1, 'but can read them');

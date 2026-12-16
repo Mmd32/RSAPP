@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   Clock,
   CloudOff,
+  Edit3,
 } from 'lucide-react';
 
 interface VisitArchiveProps {
@@ -21,6 +22,7 @@ interface VisitArchiveProps {
   loadError: string | null;
   onRefresh: () => void;
   onOpenVisit: (visit: VisitSession) => void;
+  onEditVisit?: (visit: VisitSession) => void;
   /** Without report access a finished questionnaire is listed but not opened, and no score is shown. */
   canViewReports?: boolean;
 }
@@ -63,6 +65,7 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
   loadError,
   onRefresh,
   onOpenVisit,
+  onEditVisit,
   canViewReports = true,
 }) => {
   const [search, setSearch] = useState('');
@@ -212,14 +215,28 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
                     {visit.status === 'SUBMITTED' ? 'ارسال شد؛ در انتظار بررسی سرپرست' : 'تأیید شد'}
                   </span>
                 ) : (
-                  <button type="button" className="archive-open" onClick={() => onOpenVisit(visit)}>
-                    <PlayCircle size={16} />
-                    {visit.status === 'IN_PROGRESS'
-                      ? 'ادامهٔ تکمیل'
-                      : visit.status === 'REVISION_REQUESTED' && !canViewReports
-                        ? 'اصلاح پرسشنامه'
-                        : 'مشاهدهٔ پرسشنامه'}
-                  </button>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button type="button" className="archive-open" onClick={() => onOpenVisit(visit)} style={{ flex: 1 }}>
+                      <PlayCircle size={16} />
+                      {visit.status === 'IN_PROGRESS'
+                        ? 'ادامهٔ تکمیل'
+                        : visit.status === 'REVISION_REQUESTED' && !canViewReports
+                          ? 'اصلاح پرسشنامه'
+                          : 'مشاهدهٔ پرسشنامه'}
+                    </button>
+                    {onEditVisit && (visit.status === 'SUBMITTED' || visit.status === 'APPROVED') && (
+                      <button
+                        type="button"
+                        className="archive-open"
+                        onClick={() => onEditVisit(visit)}
+                        title="بازگشایی برای ویرایش پاسخ‌ها و حذف یا تغییر اصطکاک‌ها"
+                        style={{ flex: '0 0 auto', paddingInline: 12 }}
+                      >
+                        <Edit3 size={15} />
+                        ویرایش پاسخ‌ها
+                      </button>
+                    )}
+                  </div>
                 )}
               </article>
             );

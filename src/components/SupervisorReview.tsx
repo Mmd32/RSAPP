@@ -23,6 +23,7 @@ interface SupervisorReviewProps {
   visit: VisitSession;
   onApproveVisit: (notes: string, decisions: Record<string, { status: 'APPROVED' | 'REJECTED' | 'REQUEST_CHANGE'; comment?: string }>) => void;
   onRequestRevision: (notes: string, decisions: Record<string, { status: 'APPROVED' | 'REJECTED' | 'REQUEST_CHANGE'; comment?: string }>) => void;
+  onEditVisit?: () => void;
   onBackToDashboard: () => void;
   onCreateCorrectiveAction?: (actionData: any) => void;
 }
@@ -31,6 +32,7 @@ export const SupervisorReview: React.FC<SupervisorReviewProps> = ({
   visit,
   onApproveVisit,
   onRequestRevision,
+  onEditVisit,
   onBackToDashboard,
   onCreateCorrectiveAction,
 }) => {
@@ -133,10 +135,18 @@ export const SupervisorReview: React.FC<SupervisorReviewProps> = ({
             </p>
           </div>
 
-          <button type="button" className="btn-secondary" onClick={onBackToDashboard}>
-            <ArrowLeft size={16} />
-            <span>بازگشت</span>
-          </button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {onEditVisit && (
+              <button type="button" className="btn-secondary" onClick={onEditVisit}>
+                <Edit2 size={15} />
+                <span>ویرایش پاسخ‌ها</span>
+              </button>
+            )}
+            <button type="button" className="btn-secondary" onClick={onBackToDashboard}>
+              <ArrowLeft size={16} />
+              <span>بازگشت</span>
+            </button>
+          </div>
         </div>
 
         {/* Section 26: Summary First */}

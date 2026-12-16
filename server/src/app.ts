@@ -131,8 +131,11 @@ function visitWriteProblem(
     if (!isReviewer) {
       return { status: 403, error: 'تأیید یا بازگرداندن پرسشنامه فقط با سرپرست است.', code: 'FORBIDDEN' };
     }
-    if (current !== 'SUBMITTED') {
-      return { status: 409, error: 'فقط پرسشنامهٔ ارسال‌شده قابل تأیید یا بازگرداندن است.', code: 'INVALID_TRANSITION' };
+    if (nextStatus === 'APPROVED' && current !== 'SUBMITTED') {
+      return { status: 409, error: 'فقط پرسشنامهٔ ارسال‌شده قابل تأیید است.', code: 'INVALID_TRANSITION' };
+    }
+    if (nextStatus === 'REVISION_REQUESTED' && current !== 'SUBMITTED' && current !== 'APPROVED') {
+      return { status: 409, error: 'فقط پرسشنامهٔ ارسال‌شده یا تأییدشده قابل بازگرداندن است.', code: 'INVALID_TRANSITION' };
     }
     return null;
   }

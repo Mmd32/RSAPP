@@ -49,11 +49,13 @@ import {
   Lightbulb,
   Maximize2,
   X,
+  Edit3,
 } from 'lucide-react';
 
 interface VisitReportViewProps {
   visit: VisitSession;
   onBackToDashboard: () => void;
+  onEditVisit?: () => void;
   onCreateCorrectiveAction?: (actionData: any) => void;
   comparisonVisit?: VisitSession;
   /** Other saved visits, used to build real previous-visit and average series. */
@@ -63,6 +65,7 @@ interface VisitReportViewProps {
 export const VisitReportView: React.FC<VisitReportViewProps> = ({
   visit,
   onBackToDashboard,
+  onEditVisit,
   onCreateCorrectiveAction,
   comparisonVisit,
   historyVisits = [],
@@ -262,6 +265,18 @@ export const VisitReportView: React.FC<VisitReportViewProps> = ({
         </button>
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          {onEditVisit && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={onEditVisit}
+              title="بازگشایی پرسشنامه برای اصلاح پاسخ‌ها و حذف یا تغییر اصطکاک‌ها"
+              style={{ fontSize: 12, padding: '7px 12px' }}
+            >
+              <Edit3 size={15} />
+              <span>ویرایش پرسشنامه</span>
+            </button>
+          )}
           {/* CSV Export */}
           <button
             type="button"

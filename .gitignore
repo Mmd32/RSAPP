@@ -57,3 +57,5 @@ __pycache__/
 data/indicator_overrides.json
 data/custom_indicators.json
 data/brands.json
+.vercel
+.env*

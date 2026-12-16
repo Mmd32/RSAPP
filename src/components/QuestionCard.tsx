@@ -14,6 +14,7 @@ import {
   Edit3,
   AlertCircle,
   Zap,
+  Trash2,
 } from 'lucide-react';
 import { groupLabel } from '../utils/format';
 import { PHOTOS_REQUIRED } from '../config/policy';
@@ -287,15 +288,32 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={onOpenFrictionSheet}
-              className="btn-secondary"
-              style={{ padding: '6px 12px', fontSize: 12, minHeight: 34 }}
-            >
-              <Edit3 size={14} />
-              {response?.comment?.trim() || hasPhotos ? 'ویرایش توضیح و عکس' : 'افزودن توضیح یا عکس (اختیاری)'}
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={onOpenFrictionSheet}
+                className="btn-secondary"
+                style={{ padding: '6px 12px', fontSize: 12, minHeight: 34 }}
+              >
+                <Edit3 size={14} />
+                {response?.comment?.trim() || hasPhotos ? 'ویرایش توضیح و عکس' : 'افزودن توضیح یا عکس (اختیاری)'}
+              </button>
+              <button
+                type="button"
+                onClick={() => onAnswer('UNANSWERED')}
+                className="btn-secondary"
+                style={{
+                  padding: '6px 12px',
+                  fontSize: 12,
+                  minHeight: 34,
+                  color: 'var(--rs-color-error)',
+                  borderColor: 'rgba(217, 74, 86, 0.35)',
+                }}
+              >
+                <Trash2 size={14} />
+                حذف اصطکاک
+              </button>
+            </div>
           </div>
         )}
       </div>

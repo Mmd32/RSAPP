@@ -13,12 +13,13 @@ interface Props {
   canStart: boolean;
   onReport: () => void;
   onReview: () => void;
+  onEdit?: () => void;
   onNewVisit: () => void;
   onArchive: () => void;
 }
 
 /** What the evaluator sees right after sending: it arrived, who gets it, what is next. */
-export const SubmitDone: React.FC<Props> = ({ visit, canReport, canReview, canStart, onReport, onReview, onNewVisit, onArchive }) => {
+export const SubmitDone: React.FC<Props> = ({ visit, canReport, canReview, canStart, onReport, onReview, onEdit, onNewVisit, onArchive }) => {
   const rate = computeStoreFrictionRate(visit.indicators, visit.responses);
   const answered = Object.values(visit.responses || {}).filter((r) => r.answerState && r.answerState !== 'UNANSWERED').length;
   return (
@@ -39,6 +40,7 @@ export const SubmitDone: React.FC<Props> = ({ visit, canReport, canReview, canSt
         </p>
         <div className="ie-actions" style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
           {canReview && <button type="button" className="btn-primary" onClick={onReview}>بررسی و تأیید</button>}
+          {onEdit && <button type="button" className="btn-secondary" onClick={onEdit}>ویرایش پاسخ‌ها</button>}
           {canReport && <button type="button" className={canReview ? 'btn-secondary' : 'btn-primary'} onClick={onReport}>مشاهدهٔ گزارش</button>}
           {canStart && <button type="button" className="btn-secondary" onClick={onNewVisit}>بازدید جدید</button>}
           <button type="button" className="btn-secondary" onClick={onArchive}>بایگانی بازدیدها</button>
