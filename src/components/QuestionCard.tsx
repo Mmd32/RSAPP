@@ -104,7 +104,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
       {/* Top Meta Bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--rs-color-brand-cyan)', background: 'rgba(0, 176, 240, 0.12)', padding: '3px 8px', borderRadius: 'var(--rs-radius-control)' }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--rs-color-brand-cyan)', background: 'rgba(0, 167, 242, 0.12)', padding: '3px 8px', borderRadius: 'var(--rs-radius-control)' }}>
             {groupLabel(indicator.group)} · {indicator.subject}
           </span>
           <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>

@@ -519,10 +519,10 @@ export const AdminQuestionBank: React.FC<AdminQuestionBankProps> = ({
                 fontSize: 12,
                 fontWeight: 700,
                 color: 'var(--rs-color-brand-cyan)',
-                background: 'rgba(0, 176, 240, 0.12)',
+                background: 'rgba(0, 167, 242, 0.12)',
                 padding: '6px 12px',
                 borderRadius: 'var(--rs-radius-control)',
-                border: '1px solid rgba(0, 176, 240, 0.25)',
+                border: '1px solid rgba(0, 167, 242, 0.25)',
               }}
             >
               {faDigits(storeCount)} فروشگاه • {faDigits(mallCount)} مرکز خرید
@@ -616,7 +616,7 @@ export const AdminQuestionBank: React.FC<AdminQuestionBankProps> = ({
                   key={ind.id}
                   style={{ borderBottom: '1px solid var(--theme-card-border)', cursor: 'pointer', transition: 'background var(--rs-duration-micro) var(--rs-ease-standard)' }}
                   onClick={() => setSelectedId(ind.id)}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(0, 176, 240, 0.06)')}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(0, 167, 242, 0.06)')}
                   onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                 >
                   <td style={{ padding: '10px 8px' }}>

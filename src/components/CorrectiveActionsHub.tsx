@@ -171,7 +171,7 @@ export const CorrectiveActionsHub: React.FC<CorrectiveActionsHubProps> = ({
       case 'MEDIUM':
         return { label: 'متوسط', bg: 'var(--friction-medium-bg)', color: 'var(--friction-medium)', border: 'var(--friction-medium)' };
       case 'LOW':
-        return { label: 'پایین', bg: 'rgba(0, 176, 240, 0.15)', color: '#00B0F0', border: '#00B0F0' };
+        return { label: 'پایین', bg: 'rgba(0, 167, 242, 0.15)', color: '#00A7F2', border: '#00A7F2' };
     }
   };
 
@@ -180,7 +180,7 @@ export const CorrectiveActionsHub: React.FC<CorrectiveActionsHubProps> = ({
       case 'OPEN':
         return { label: 'باز / جدید', bg: 'var(--surface-chip)', color: 'var(--theme-text-primary)' };
       case 'ASSIGNED':
-        return { label: 'ارجاع‌شده', bg: 'rgba(0, 176, 240, 0.12)', color: '#007DAA' };
+        return { label: 'ارجاع‌شده', bg: 'rgba(0, 167, 242, 0.12)', color: '#007DAA' };
       case 'IN_PROGRESS':
         return { label: 'در حال انجام', bg: 'rgba(242, 181, 68, 0.15)', color: 'var(--friction-medium)' };
       case 'WAITING_REVIEW':
@@ -472,11 +472,11 @@ export const CorrectiveActionsHub: React.FC<CorrectiveActionsHubProps> = ({
                           width: 64,
                           height: 64,
                           borderRadius: '50%',
-                          background: 'rgba(0, 176, 240, 0.12)',
+                          background: 'rgba(0, 167, 242, 0.12)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          boxShadow: '0 4px 20px rgba(0, 176, 240, 0.2)',
+                          boxShadow: '0 4px 20px rgba(0, 167, 242, 0.2)',
                         }}
                       >
                         <ShieldAlert size={32} color="var(--rs-color-brand-cyan)" />

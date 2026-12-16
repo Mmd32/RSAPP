@@ -47,7 +47,7 @@
 
   /* --- Official Brand Colors (Extracted from retail-sloution.vercel.app) --- */
   --rs-color-brand-navy: #16213e;
-  --rs-color-brand-cyan: #00b0f0;
+  --rs-color-brand-cyan: #00a7f2;
   --rs-color-neutral-fog: #f1f2f5;
   --rs-color-neutral-white: #ffffff;
   --rs-color-action-primary: #007daa;
@@ -92,7 +92,7 @@
 
   /* --- Dark Theme Tokens (Default) --- */
   --theme-bg-main: #070B14;
-  --theme-bg-body-gradient: radial-gradient(circle at 12% 18%, rgba(0, 176, 240, 0.08) 0%, transparent 40%),
+  --theme-bg-body-gradient: radial-gradient(circle at 12% 18%, rgba(0, 167, 242, 0.08) 0%, transparent 40%),
                             radial-gradient(circle at 88% 22%, rgba(45, 157, 120, 0.06) 0%, transparent 45%),
                             radial-gradient(circle at 50% 85%, rgba(0, 125, 170, 0.1) 0%, transparent 60%),
                             radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
@@ -114,7 +114,7 @@
   --theme-nav-btn-text: #BFC6D8;
   --theme-table-tr-bg: rgba(22, 33, 62, 0.45);
   --theme-table-tr-hover: rgba(26, 42, 77, 0.85);
-  --theme-callout-obs-bg: rgba(0, 176, 240, 0.08);
+  --theme-callout-obs-bg: rgba(0, 167, 242, 0.08);
   --theme-callout-rec-bg: rgba(45, 157, 120, 0.1);
   --theme-modal-bg: #16213E;
   --theme-badge-bg: rgba(255, 255, 255, 0.08);
@@ -127,13 +127,13 @@
   --bg-card-hover: #22375C;
   --bg-input: var(--theme-input-bg);
   --border-subtle: var(--theme-border-subtle);
-  --border-focus: #00B0F0;
+  --border-focus: #00A7F2;
   --text-main: var(--theme-text-primary);
   --text-muted: var(--theme-text-secondary);
   --text-dim: var(--theme-text-muted);
   --accent-primary: #007DAA;
   --accent-primary-hover: #00668C;
-  --accent-glow: rgba(0, 176, 240, 0.25);
+  --accent-glow: rgba(0, 167, 242, 0.25);
   --status-clean: #2D9D78;
   --status-clean-bg: rgba(45, 157, 120, 0.15);
   --status-clean-border: #2D9D78;
@@ -176,7 +176,7 @@
   --shadow-sm: 0 1px 3px rgba(22, 33, 62, 0.06);
   --shadow-md: var(--rs-shadow-card);
   --shadow-lg: var(--rs-shadow-popover);
-  --shadow-glow: 0 0 20px rgba(0, 176, 240, 0.25);
+  --shadow-glow: 0 0 20px rgba(0, 167, 242, 0.25);
 
   /* --- Motion & Transitions --- */
   --rs-duration-micro: 180ms;
@@ -192,7 +192,7 @@
    ========================================================================== */
 [data-theme="light"] {
   --theme-bg-main: #F4F6F9;
-  --theme-bg-body-gradient: radial-gradient(circle at 10% 20%, rgba(0, 176, 240, 0.05) 0%, transparent 45%),
+  --theme-bg-body-gradient: radial-gradient(circle at 10% 20%, rgba(0, 167, 242, 0.05) 0%, transparent 45%),
                             radial-gradient(circle at 90% 25%, rgba(45, 157, 120, 0.04) 0%, transparent 50%),
                             radial-gradient(rgba(22, 33, 62, 0.03) 1px, transparent 1px);
   --theme-header-bg: rgba(255, 255, 255, 0.94);
@@ -364,14 +364,14 @@ button, input, optgroup, select, textarea {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #00B0F0 0%, #007DAA 100%);
+  background: linear-gradient(135deg, #00A7F2 0%, #007DAA 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
   font-weight: 800;
   font-family: var(--rs-font-latin);
-  box-shadow: 0 2px 8px rgba(0, 176, 240, 0.35);
+  box-shadow: 0 2px 8px rgba(0, 167, 242, 0.35);
 }
 
 .sidebar-brand-mini .brand-logo-icon {
@@ -394,7 +394,7 @@ button, input, optgroup, select, textarea {
 }
 
 .sidebar-toggle-btn:hover {
-  background: rgba(0, 176, 240, 0.08);
+  background: rgba(0, 167, 242, 0.08);
   color: var(--rs-color-brand-cyan);
   border-color: var(--rs-color-brand-cyan);
 }
@@ -403,8 +403,8 @@ button, input, optgroup, select, textarea {
   margin: 12px 14px 4px;
   padding: 8px 12px;
   border-radius: 10px;
-  background: rgba(0, 176, 240, 0.08);
-  border: 1px solid rgba(0, 176, 240, 0.2);
+  background: rgba(0, 167, 242, 0.08);
+  border: 1px solid rgba(0, 167, 242, 0.2);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -492,10 +492,10 @@ button, input, optgroup, select, textarea {
 }
 
 .sidebar-nav-item.active {
-  background: linear-gradient(135deg, rgba(0, 176, 240, 0.15) 0%, rgba(0, 125, 170, 0.12) 100%);
+  background: linear-gradient(135deg, rgba(0, 167, 242, 0.15) 0%, rgba(0, 125, 170, 0.12) 100%);
   color: var(--rs-color-brand-cyan);
   font-weight: 700;
-  border-color: rgba(0, 176, 240, 0.3);
+  border-color: rgba(0, 167, 242, 0.3);
 }
 
 .nav-icon-wrap {
@@ -532,7 +532,7 @@ button, input, optgroup, select, textarea {
   font-size: var(--fs-micro);
   padding: 1px 6px;
   border-radius: 6px;
-  background: rgba(0, 176, 240, 0.15);
+  background: rgba(0, 167, 242, 0.15);
   color: var(--rs-color-brand-cyan);
   font-weight: 700;
 }
@@ -567,7 +567,7 @@ button, input, optgroup, select, textarea {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: rgba(0, 176, 240, 0.15);
+  background: rgba(0, 167, 242, 0.15);
   color: var(--rs-color-brand-cyan);
   display: flex;
   align-items: center;
@@ -936,7 +936,7 @@ button, input, optgroup, select, textarea {
 
 .nav-tab-btn:hover {
   color: var(--theme-text-primary);
-  background: rgba(0, 176, 240, 0.08);
+  background: rgba(0, 167, 242, 0.08);
 }
 
 @media (hover: hover) {
@@ -956,11 +956,11 @@ button, input, optgroup, select, textarea {
 }
 
 .nav-tab-btn.active {
-  background: linear-gradient(135deg, #00B0F0 0%, #007DAA 100%);
+  background: linear-gradient(135deg, #00A7F2 0%, #007DAA 100%);
   color: #FFFFFF;
   font-weight: 700;
   border-color: rgba(255, 255, 255, 0.3);
-  box-shadow: 0 4px 18px rgba(0, 176, 240, 0.45);
+  box-shadow: 0 4px 18px rgba(0, 167, 242, 0.45);
 }
 
 /* Theme Toggle Button */
@@ -1010,7 +1010,7 @@ button, input, optgroup, select, textarea {
    ========================================================================== */
 
 .btn-primary {
-  background: linear-gradient(135deg, #00B0F0 0%, #007DAA 100%);
+  background: linear-gradient(135deg, #00A7F2 0%, #007DAA 100%);
   color: #FFFFFF;
   border: 1px solid rgba(255, 255, 255, 0.25);
   padding: 10px 22px;
@@ -1023,14 +1023,14 @@ button, input, optgroup, select, textarea {
   align-items: center;
   gap: 8px;
   transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 4px 16px rgba(0, 176, 240, 0.35);
+  box-shadow: 0 4px 16px rgba(0, 167, 242, 0.35);
   text-decoration: none;
 }
 
 .btn-primary:hover:not(:disabled) {
   background: linear-gradient(135deg, #10C0FF 0%, #0089BD 100%);
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 176, 240, 0.5);
+  box-shadow: 0 8px 24px rgba(0, 167, 242, 0.5);
 }
 
 .btn-primary:disabled {
@@ -1057,7 +1057,7 @@ button, input, optgroup, select, textarea {
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: rgba(0, 176, 240, 0.08);
+  background: rgba(0, 167, 242, 0.08);
   color: var(--rs-color-brand-cyan);
   border-color: var(--rs-color-brand-cyan);
   transform: translateY(-1px);
@@ -1086,7 +1086,7 @@ button, input, optgroup, select, textarea {
 }
 
 .btn-ghost:hover {
-  background: rgba(0, 176, 240, 0.12);
+  background: rgba(0, 167, 242, 0.12);
 }
 
 .btn-danger {
@@ -1159,7 +1159,7 @@ button, input, optgroup, select, textarea {
 .metric-card:hover {
   transform: translateY(-3px);
   border-top-color: var(--rs-color-brand-cyan);
-  box-shadow: 0 12px 28px -6px rgba(0, 176, 240, 0.25), 0 0 0 1px rgba(0, 176, 240, 0.25);
+  box-shadow: 0 12px 28px -6px rgba(0, 167, 242, 0.25), 0 0 0 1px rgba(0, 167, 242, 0.25);
 }
 
 .metric-card::before {
@@ -1169,7 +1169,7 @@ button, input, optgroup, select, textarea {
   left: 0;
   right: 0;
   height: 50%;
-  background: radial-gradient(ellipse at 50% 0%, rgba(0, 176, 240, 0.08), transparent 70%);
+  background: radial-gradient(ellipse at 50% 0%, rgba(0, 167, 242, 0.08), transparent 70%);
   pointer-events: none;
 }
 
@@ -1206,15 +1206,15 @@ button, input, optgroup, select, textarea {
 
 .finding-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(0, 176, 240, 0.3);
+  border-color: rgba(0, 167, 242, 0.3);
   border-right-color: var(--severity-color, var(--rs-color-brand-cyan));
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
 }
 
 .finding-card.selected {
   border-color: var(--rs-color-brand-cyan);
-  background: linear-gradient(135deg, rgba(0, 176, 240, 0.08) 0%, var(--theme-card-bg) 100%);
-  box-shadow: 0 0 24px rgba(0, 176, 240, 0.2);
+  background: linear-gradient(135deg, rgba(0, 167, 242, 0.08) 0%, var(--theme-card-bg) 100%);
+  box-shadow: 0 0 24px rgba(0, 167, 242, 0.2);
 }
 
 /* Callout Quote Boxes */
@@ -1259,7 +1259,7 @@ button, input, optgroup, select, textarea {
 .evidence-thumbnail:hover {
   transform: scale(1.04);
   border-color: var(--rs-color-brand-cyan);
-  box-shadow: 0 4px 16px rgba(0, 176, 240, 0.3);
+  box-shadow: 0 4px 16px rgba(0, 167, 242, 0.3);
 }
 
 .evidence-thumbnail img {
@@ -1351,7 +1351,7 @@ input:not([type]):focus,
 select:focus,
 textarea:focus {
   border-color: var(--rs-color-brand-cyan);
-  box-shadow: 0 0 0 3px rgba(0, 176, 240, 0.2);
+  box-shadow: 0 0 0 3px rgba(0, 167, 242, 0.2);
 }
 
 /* ==========================================================================
@@ -1378,7 +1378,7 @@ textarea:focus {
 /* Negative KPI Clarifier Banner (Prompt 2 requirement) */
 .kpi-clarifier-banner {
   background: var(--theme-callout-obs-bg);
-  border: 1px solid rgba(0, 176, 240, 0.25);
+  border: 1px solid rgba(0, 167, 242, 0.25);
   border-radius: var(--rs-radius-card);
   padding: 12px 16px;
   margin-bottom: 16px;
@@ -1495,7 +1495,7 @@ textarea:focus {
 .answer-btn:hover {
   border-color: var(--rs-color-brand-cyan);
   transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(0, 176, 240, 0.12);
+  box-shadow: 0 6px 18px rgba(0, 167, 242, 0.12);
 }
 
 .answer-btn:active {
@@ -1559,12 +1559,12 @@ textarea:focus {
 }
 
 .severity-card:hover {
-  border-color: rgba(0, 176, 240, 0.4);
+  border-color: rgba(0, 167, 242, 0.4);
 }
 
 .severity-card.selected.low {
   border-color: var(--rs-color-brand-cyan);
-  background: rgba(0, 176, 240, 0.15);
+  background: rgba(0, 167, 242, 0.15);
 }
 
 .severity-card.selected.medium {
@@ -1649,7 +1649,7 @@ textarea:focus {
   z-index: 60;
   background: var(--rs-color-brand-navy);
   color: #FFFFFF;
-  border: 1px solid rgba(0, 176, 240, 0.4);
+  border: 1px solid rgba(0, 167, 242, 0.4);
   border-radius: var(--rs-radius-full);
   padding: 10px 20px;
   display: flex;

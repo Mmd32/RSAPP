@@ -270,7 +270,7 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
       {showConfirmModal && (
         <div className="friction-sheet-backdrop" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
           <div className="glass-panel" style={{ maxWidth: 440, width: '100%', padding: 24, textAlign: 'center' }}>
-            <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(0, 176, 240, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+            <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(0, 167, 242, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
               <Send size={28} color="var(--rs-color-brand-cyan)" />
             </div>
             <h3 style={{ fontSize: 17, fontWeight: 700, marginBottom: 8, color: 'var(--theme-text-primary)' }}>

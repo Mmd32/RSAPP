@@ -543,7 +543,7 @@ export function calculateVisitSummary(
     {
       id: 'current_visit',
       label: 'ارزیابی فعلی',
-      color: '#00B0F0', // Retail Solutions Brand Cyan
+      color: '#00A7F2', // Retail Solutions Brand Cyan
       scores: currentVisitRadarScores,
       visible: true,
     },

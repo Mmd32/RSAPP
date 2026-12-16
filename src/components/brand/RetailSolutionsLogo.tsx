@@ -45,7 +45,7 @@ export const RetailSolutionsLogo: React.FC<RetailSolutionsLogoProps> = ({
 
   const strokeColor = isDark ? '#FFFFFF' : '#16213E';
   const retailTextColor = isDark ? '#E2E8F0' : '#16213E';
-  const solutionsTextColor = '#00B0F0';
+  const solutionsTextColor = '#00A7F2';
   const subtextColor = isDark ? '#94A3B8' : '#64748B';
 
   // 1. Compact / Badge Mark (Ideal for Mobile Top Bar & Mini Sidebar)
@@ -66,8 +66,8 @@ export const RetailSolutionsLogo: React.FC<RetailSolutionsLogoProps> = ({
             width: defaultHeight,
             height: defaultHeight,
             borderRadius: defaultHeight >= 40 ? 12 : 9,
-            background: 'linear-gradient(135deg, #00B0F0 0%, #007DAA 100%)',
-            boxShadow: '0 4px 14px rgba(0, 176, 240, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.3)',
+            background: 'linear-gradient(135deg, #00A7F2 0%, #007DAA 100%)',
+            boxShadow: '0 4px 14px rgba(0, 167, 242, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.3)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -109,7 +109,7 @@ export const RetailSolutionsLogo: React.FC<RetailSolutionsLogoProps> = ({
             >
               Retail Solutions
             </span>
-            <span style={{ fontSize: 11, color: '#00B0F0', fontWeight: 700, marginTop: 1 }}>
+            <span style={{ fontSize: 11, color: '#00A7F2', fontWeight: 700, marginTop: 1 }}>
               {subbrandText}
             </span>
           </div>
@@ -130,7 +130,7 @@ export const RetailSolutionsLogo: React.FC<RetailSolutionsLogoProps> = ({
         >
           <defs>
             <linearGradient id="rs-brand-bracket-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#00B0F0" />
+              <stop offset="0%" stopColor="#00A7F2" />
               <stop offset="100%" stopColor="#007DAA" />
             </linearGradient>
           </defs>
@@ -165,7 +165,7 @@ export const RetailSolutionsLogo: React.FC<RetailSolutionsLogoProps> = ({
       >
         <defs>
           <linearGradient id="rs-logo-grad-sym" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#00B0F0" />
+            <stop offset="0%" stopColor="#00A7F2" />
             <stop offset="100%" stopColor="#007DAA" />
           </linearGradient>
         </defs>

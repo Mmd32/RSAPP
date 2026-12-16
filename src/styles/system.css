@@ -942,7 +942,7 @@ input[type='number'] {
   --surface-sunken: #0F172C;          /* table heads, code/snippet wells */
   --surface-chip: #1D2A49;            /* chips, inactive toggle buttons */
   --surface-chip-hover: #22375C;
-  --surface-emphasis: rgba(0, 176, 240, 0.06); /* highlighted feature panel */
+  --surface-emphasis: rgba(0, 167, 242, 0.06); /* highlighted feature panel */
   --surface-disabled: #1D2A49;        /* disabled primary actions */
   --text-on-disabled: #8E99B4;
 }

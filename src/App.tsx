@@ -1518,7 +1518,7 @@ export const App: React.FC = () => {
               <span
                 style={{
                   fontSize: 12,
-                  background: 'rgba(0,176,240,0.12)',
+                  background: 'rgba(0,167,242,0.12)',
                   color: 'var(--rs-color-brand-cyan)',
                   padding: '2px 8px',
                   borderRadius: 12,
@@ -1602,7 +1602,7 @@ export const App: React.FC = () => {
 
       {/* Section 25: Read-Only Warning Notice if Submitted/Approved */}
       {viewMode === 'AUDIT' && isVisitReadOnly && (
-        <div style={{ background: 'rgba(0, 176, 240, 0.12)', borderBottom: '1px solid var(--rs-color-brand-cyan)', color: 'var(--rs-color-brand-cyan)', padding: '8px 18px', textAlign: 'center', fontSize: 12, fontWeight: 600 }}>
+        <div style={{ background: 'rgba(0, 167, 242, 0.12)', borderBottom: '1px solid var(--rs-color-brand-cyan)', color: 'var(--rs-color-brand-cyan)', padding: '8px 18px', textAlign: 'center', fontSize: 12, fontWeight: 600 }}>
           این ارزیابی به سرپرست ارسال شده و در حالت فقط‌خواندنی (Read-Only) قرار دارد.
         </div>
       )}
@@ -1613,7 +1613,7 @@ export const App: React.FC = () => {
         {resumeCandidate && !activeSession && (
           <div className="friction-sheet-backdrop" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
             <div className="glass-panel" style={{ maxWidth: 460, width: '100%', padding: 24 }}>
-              <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'rgba(0, 176, 240, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+              <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'rgba(0, 167, 242, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
                 <RotateCcw size={26} color="var(--rs-color-brand-cyan)" />
               </div>
               <h3 style={{ fontSize: 18, fontWeight: 700, textAlign: 'center', marginBottom: 6, color: 'var(--theme-text-primary)' }}>
@@ -1819,7 +1819,7 @@ export const App: React.FC = () => {
                             padding: '10px 12px',
                             borderRadius: 'var(--rs-radius-control)',
                             border: `1px solid ${isCurrent ? 'var(--rs-color-brand-cyan)' : 'var(--border-subtle)'}`,
-                            background: isCurrent ? 'rgba(0, 176, 240, 0.14)' : 'var(--bg-input)',
+                            background: isCurrent ? 'rgba(0, 167, 242, 0.14)' : 'var(--bg-input)',
                             cursor: 'pointer',
                             display: 'flex',
                             justifyContent: 'space-between',
@@ -1880,7 +1880,7 @@ export const App: React.FC = () => {
                             padding: '8px 10px',
                             borderRadius: 'var(--rs-radius-control)',
                             border: `1px solid ${isSel ? 'var(--rs-color-brand-cyan)' : 'var(--border-subtle)'}`,
-                            background: isSel ? 'rgba(0, 176, 240, 0.14)' : 'var(--bg-input)',
+                            background: isSel ? 'rgba(0, 167, 242, 0.14)' : 'var(--bg-input)',
                             cursor: canGoTo(idx) ? 'pointer' : 'not-allowed',
                             opacity: canGoTo(idx) ? 1 : 0.45,
                             display: 'flex',

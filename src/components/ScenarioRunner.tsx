@@ -236,7 +236,7 @@ export const ScenarioRunner: React.FC<ScenarioRunnerProps> = ({ indicators }) =>
                     <span
                       style={{
                         padding: '4px 10px',
-                        background: 'rgba(0, 176, 240, 0.12)',
+                        background: 'rgba(0, 167, 242, 0.12)',
                         color: 'var(--rs-color-brand-cyan)',
                         borderRadius: 'var(--rs-radius-control)',
                         fontWeight: 800,

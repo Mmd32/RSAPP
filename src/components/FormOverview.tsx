@@ -283,7 +283,7 @@ export const FormOverview: React.FC<FormOverviewProps> = ({
                 borderRadius: 'var(--rs-radius-full)',
                 border: `1.5px solid ${isCurrent ? 'var(--rs-color-brand-cyan)' : 'var(--border-subtle)'}`,
                 background: isCurrent
-                  ? 'rgba(0, 176, 240, 0.15)'
+                  ? 'rgba(0, 167, 242, 0.15)'
                   : isComplete
                   ? 'rgba(45, 157, 120, 0.12)'
                   : 'var(--bg-input)',
