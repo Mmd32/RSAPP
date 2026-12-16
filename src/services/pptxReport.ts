@@ -88,15 +88,30 @@ function zoneRateMap(rate: StoreFrictionRate): Record<string, FrictionRateRow | 
   return Object.fromEntries(rate.zones.map((z) => [z.group, z]));
 }
 
-function radar(pptx: any, slide: Slide, rate: StoreFrictionRate, x: number, y: number, w: number, h: number, axisMax: number, fontSize = 11, plot?: { x: number; y: number; w: number; h: number }) {
+function radar(
+  pptx: any,
+  slide: Slide,
+  rate: StoreFrictionRate,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  axisMax: number,
+  fontSize = 11,
+  compactLabels = false,
+) {
   const map = zoneRateMap(rate);
+  const labels = ZONES.map((z) =>
+    compactLabels
+      ? `${ZONE_FA[z]}\n${pctNum(map[z]?.rate || 0)}%`
+      : `${ZONE_FA[z]}\n${z} ${pctNum(map[z]?.rate || 0)}%`,
+  );
   slide.addChart(
     pptx.charts.RADAR,
-    // The value is part of the axis label (Persian name, then English name and rate): nothing is drawn on top of the
-    // chart, so the texts cannot run into each other.
-    [{ name: 'نرخ اصطکاک (٪)', labels: ZONES.map((z) => `${ZONE_FA[z]}\n${z} ${pctNum(map[z]?.rate || 0)}%`), values: ZONES.map((z) => pctNum(map[z]?.rate || 0)) }],
+    // The value is part of the axis label: nothing is drawn on top of the chart, so texts do not overlap.
+    [{ name: 'نرخ اصطکاک (٪)', labels, values: ZONES.map((z) => pctNum(map[z]?.rate || 0)) }],
     {
-      x, y, w, h, radarStyle: 'standard', chartColors: [BRAND_BLUE], lineSize: 2.5, ...(plot ? { layout: plot } : {}),
+      x, y, w, h, radarStyle: 'standard', chartColors: [BRAND_BLUE], lineSize: compactLabels ? 2 : 2.5,
       catAxisLabelFontFace: FONT, catAxisLabelFontSize: fontSize, catAxisLabelColor: INK,
       valAxisHidden: true, valAxisMinVal: 0, valAxisMaxVal: axisMax, valGridLine: { color: 'E5E7EB', size: 0.75 },
       showValue: false, showLegend: false,
@@ -234,7 +249,45 @@ function rankByZone(pptx: any, visits: VisitSession[], brand: string) {
   arrow(slide, 1.98, 2.64, 0.7, 3.7);
 }
 
-/** Small radars of up to six stores per slide, on one common scale. */
+/** Every branch's radar chart together on ONE single slide («ارزیابی فروشگاه‌ها در یک نگاه»). */
+function allRadarsInOneSlide(pptx: any, visits: VisitSession[], brand: string) {
+  const rates = visits.map((v) => ({ v, rate: computeStoreFrictionRate(v.indicators, v.responses) }));
+  if (!rates.length) return;
+
+  const slide = frame(pptx, 'ارزیابی فروشگاه‌ها در یک نگاه', brand);
+  const n = rates.length;
+  const cols =
+    n <= 3 ? n :
+    n === 4 ? 2 :
+    n <= 6 ? 3 :
+    n <= 8 ? 4 :
+    n <= 9 ? 3 :
+    n <= 12 ? 4 :
+    Math.ceil(Math.sqrt(n * 1.6));
+  const rows = Math.ceil(n / cols);
+
+  const area = { right: 12.65, left: 0.65, top: 1.65, bottom: 6.68 };
+  const gapX = 0.12;
+  const gapY = 0.12;
+  const cellW = (area.right - area.left - (cols - 1) * gapX) / cols;
+  const cellH = (area.bottom - area.top - (rows - 1) * gapY) / rows;
+  const labelH = Math.min(0.32, Math.max(0.22, cellH * 0.14));
+  const fontSize = rows === 1 && cols <= 2 ? 11 : cols <= 3 && rows <= 2 ? 9 : 8;
+  const compactLabels = n >= 4;
+  const axisMax = axisMaxFor(rates.flatMap((r) => ZONES.map((z) => pctNum(zoneRateMap(r.rate)[z]?.rate || 0))));
+
+  rates.forEach((r, i) => {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const x = area.right - cellW - col * (cellW + gapX); // right-to-left
+    const y = area.top + row * (cellH + gapY);
+    box(slide, x, y, cellW, cellH);
+    tab(slide, clip(r.v.branchName, 26), x + 0.08, y + 0.05, cellW - 0.16, labelH);
+    radar(pptx, slide, r.rate, x + 0.02, y + labelH + 0.05, cellW - 0.04, cellH - labelH - 0.07, axisMax, fontSize, compactLabels);
+  });
+}
+
+/** Detailed radars: two stores per slide, side by side. */
 function radarComparison(pptx: any, visits: VisitSession[], brand: string) {
   const rates = visits.map((v) => ({ v, rate: computeStoreFrictionRate(v.indicators, v.responses) }));
   // Each branch's radar with the branch name above its chart: two on a slide, side by side, so every chart
@@ -290,13 +343,13 @@ function atAGlance(pptx: any, visits: VisitSession[], brand: string) {
 
   box(slide, 6.62, 2.0, 5.4, 2.25);
   const hdr = ['فروشگاه', 'تعداد Friction', 'N/A', 'اصطکاک کلی'].map((t) => cell(t, { bold: true, color: 'FFFFFF', fill: { color: BRAND_BLUE }, fontFace: FONT, fontSize: 13, border: { type: 'solid', pt: 1, color: 'FFFFFF' } }));
-  const shown = rows.slice(0, 8);
+  const shown = rows;
   const body = shown.map((r, i) =>
     [r.name, faDigits(r.rate.total.frictions), faDigits(r.rate.total.notApplicable), `٪${faDigits(Math.round(r.rate.total.rate * 100))}`].map((t) =>
-      cell(t, { fontFace: FONT, fontSize: 12, bold: true, fill: { color: i % 2 === 0 ? 'E6F6FE' : 'F8FAFC' }, border: { type: 'solid', pt: 1, color: 'FFFFFF' }, rtlMode: true }),
+      cell(t, { fontFace: FONT, fontSize: shown.length > 8 ? 10 : 12, bold: true, fill: { color: i % 2 === 0 ? 'E6F6FE' : 'F8FAFC' }, border: { type: 'solid', pt: 1, color: 'FFFFFF' }, rtlMode: true }),
     ),
   );
-  const rowH = Math.min(0.34, 1.5 / Math.max(shown.length + 1, 1));
+  const rowH = Math.min(0.34, 1.65 / Math.max(shown.length + 1, 1));
   slide.addTable([hdr, ...body], { x: 6.7, y: 2.08, w: 5.24, colW: [1.5, 1.45, 1.0, 1.29], rowH });
   const totalIndicators = Math.max(...rows.map((r) => r.rate.total.indicators));
   slide.addText(`* کل شاخص‌های مورد بررسی در ارزیابی تجربه مشتری = ${faDigits(totalIndicators)}`, { x: 6.7, y: 3.88, w: 5.24, h: 0.3, fontFace: FONT, fontSize: 10, color: INK, align: 'right', rtlMode: true });
@@ -377,7 +430,10 @@ export async function buildBusinessDeck(brandNames: string | string[], visits: V
   pptx.title = `گزارش کل کسب‌وکار ${brandName}`;
   atAGlance(pptx, latest, brandName);
   rankByZone(pptx, latest, brandName);
-  radarComparison(pptx, latest, brandName);
+  allRadarsInOneSlide(pptx, latest, brandName);
+  if (latest.length > 2) {
+    radarComparison(pptx, latest, brandName);
+  }
   brandTopTenByCount(pptx, latest, brandName);
   for (const visit of latest) {
     storePage(pptx, visit);
