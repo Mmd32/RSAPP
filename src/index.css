@@ -50,19 +50,19 @@
   --rs-color-brand-cyan: #00a7f2;
   --rs-color-neutral-fog: #f1f2f5;
   --rs-color-neutral-white: #ffffff;
-  --rs-color-action-primary: #007daa;
-  --rs-color-action-hover: #00668c;
+  --rs-color-action-primary: #00a7f2;
+  --rs-color-action-hover: #008ecc;
 
   /* Status and Semantic Colors */
   --rs-color-success: #2d9d78;
   --rs-color-warning: #f2b544;
   --rs-color-error: #d94a56;
-  --rs-color-info: #007daa;
+  --rs-color-info: #00a7f2;
 
   /* Text & Ink Tokens */
   --rs-color-text-primary: #16213e;
-  --rs-color-text-link: #007daa;
-  --rs-color-text-label: #00668c;
+  --rs-color-text-link: #00a7f2;
+  --rs-color-text-label: #008ecc;
   --rs-color-text-muted: #4c5878;
   --rs-color-text-faint: #646e8c;
 
@@ -82,7 +82,7 @@
   /* Border Tokens */
   --rs-color-border-line: #e2e5ec;
   --rs-color-border-strong: #c9ceda;
-  --rs-color-focus-ring: #007daa;
+  --rs-color-focus-ring: #00a7f2;
 
   /* Callout Background Tokens */
   --rs-color-callout-info: #d9f5ff;
