@@ -650,7 +650,7 @@ svg.lucide { stroke-width: 1.75px; }
 /* Retail Solutions report theme: brand blue (#00A7F2), white, gray, and deep navy/black */
 .fr-report,
 #official-report-content {
-  font-family: 'IRANSans', 'IRANSansX', 'IRANSansWeb', 'Vazirmatn', sans-serif;
+  font-family: 'Vazirmatn', sans-serif;
   --fr-mark: #00A7F2;
   --fr-mark-fill: rgba(0, 167, 242, 0.14);
   --zone-FLOOR: #00A7F2;

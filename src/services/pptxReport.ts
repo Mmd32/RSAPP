@@ -1,9 +1,8 @@
-import type { VisitSession } from '../types';
+import type { EvidencePhoto, Indicator, VisitSession } from '../types';
 import {
   computeFrictionRate,
   computeStoreFrictionRate,
   latestVisitPerBranch,
-  fullFrictionTopics,
   topFrictionTopicsByCount,
   type FrictionRateRow,
   type StoreFrictionRate,
@@ -12,76 +11,218 @@ import { faDigits } from '../utils/format';
 import { RS_LOGO_DATA_URI } from '../assets/rsLogoData';
 
 /*
- * PowerPoint export of the FR reports, following the Retail Solutions theme:
- * brand blue (#00A7F2), white, gray, and deep navy/black.
+ * PowerPoint export of the FR reports, matching the official Retail Solutions
+ * "Report - FR Analysis" presentation structure, titles, and coordinates:
  *
- *   Business deck: «ارزیابی فروشگاه‌ها در یک نگاه», «رتبه‌بندی فروشگاه‌ها بر حسب گروه Friction»,
- *                  «مقایسه نمودار اصطکاک» (6 stores per slide), then for every store its
- *                  store page and its top-10 slide.
- *   Store deck:    that store's store page and top-10 slide.
- * Charts are native PowerPoint charts, so they stay editable after download.
+ *   1. Cover:               «Friction & Reward | Analysis»
+ *   2. Introduction:        «مقدمه»
+ *   3. Executive Summary:   «Executive Summary» (2×2 framed sections with floating tabs)
+ *   4. Evaluated Groups:    «گروه‌های مورد ارزیابی» (5 zone columns + total KPIs box)
+ *   5. Stores Overview 1:   «ارزیابی فروشگاه‌ها در یک نگاه» (column chart + summary table + zone pie)
+ *   6. Stores Overview 2:   «ارزیابی فروشگاه‌ها در یک نگاه» (all stores' radars on one slide, 3×2 grid)
+ *   7. Per-Store (×2 each): «فروشگاه {شعبه}» + «ده Friction اصلی در فروشگاه {شعبه}» (with 2×2 photos when available)
+ *   8. Zone Ranking:        «رتبه‌بندی فروشگاه‌ها بر حسب گروه Friction» (5 columns + downward red→green arrow)
+ *   9. Common Top 10:       «ده اصطکاک اول مشترک در فروشگاه‌ها» (5 zone boxes + brand top-10 chart)
+ *  10. Closing:             «با تشکر از شما»
+ *
+ * Theme: Retail Solutions Blue (#00A7F2), White (#FFFFFF), Gray (#64748B / #E2E8F0 / #F1F5F9), Navy/Black (#16213E).
+ * Font: Vazirmatn.
  */
 
 const BRAND_BLUE = '00A7F2';
 const GREY = '64748B';
 const INK = '16213E';
 const BLUE = '007DAA';
-const FONT = 'IRANSans';
-const ZONES = ['FLOOR', 'SERVICES', 'TEAM', 'PRODUCT', 'CASH'];
-const ZONE_FA: Record<string, string> = { FLOOR: 'محوطه فروشگاه', SERVICES: 'کیفیت سرویس', TEAM: 'تیم فروشگاه', PRODUCT: 'محصول', CASH: 'صندوق' };
-const ZONE_HEAD: Record<string, string> = { FLOOR: 'محوطه فروش', SERVICES: 'کیفیت سرویس', TEAM: 'پرسنل', PRODUCT: 'محصول', CASH: 'صندوق (پرداخت)' };
-const ZONE_EN: Record<string, string> = { FLOOR: 'Floor', SERVICES: 'Services', TEAM: 'Team', PRODUCT: 'Product', CASH: 'Cash' };
-const ZONE_COLOR: Record<string, string> = { FLOOR: '00A7F2', SERVICES: '0077B6', TEAM: '16213E', PRODUCT: '475569', CASH: '94A3B8' };
+const FONT = 'Vazirmatn';
+
+const ZONES = ['FLOOR', 'SERVICES', 'TEAM', 'PRODUCT', 'CASH'] as const;
+const ZONE_FA: Record<string, string> = {
+  FLOOR: 'محوطه فروشگاه',
+  SERVICES: 'کیفیت سرویس',
+  TEAM: 'تیم فروشگاه',
+  PRODUCT: 'محصول',
+  CASH: 'صندوق',
+};
+const ZONE_HEAD: Record<string, string> = {
+  FLOOR: 'محوطه فروش',
+  SERVICES: 'کیفیت سرویس',
+  TEAM: 'پرسنل',
+  PRODUCT: 'محصول',
+  CASH: 'صندوق (پرداخت)',
+};
+const ZONE_EN: Record<string, string> = {
+  FLOOR: 'Floor',
+  SERVICES: 'Services',
+  TEAM: 'Team',
+  PRODUCT: 'Product',
+  CASH: 'Cash',
+};
+const ZONE_COLOR: Record<string, string> = {
+  FLOOR: '00A7F2',
+  SERVICES: '0077B6',
+  TEAM: '16213E',
+  PRODUCT: '475569',
+  CASH: '94A3B8',
+};
 
 type Slide = any;
 
 const pctNum = (rate: number) => Math.round(rate * 1000) / 10;
 const pctEn = (rate: number) => `${Math.round(rate * 100)}%`;
+const pctFa = (rate: number) => `٪${faDigits(Math.round(rate * 100))}`;
 const clip = (t: string, n = 40) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 
 /** 1404/09/24 style date (Persian calendar, zero padded, Persian digits). */
 function jalali(iso?: string): string {
   if (!iso) return '—';
-  const parts = new Intl.DateTimeFormat('en-u-ca-persian', { year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(iso));
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  const parts = new Intl.DateTimeFormat('en-u-ca-persian', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(d);
   const g = (t: string) => parts.find((p) => p.type === t)?.value || '';
   return faDigits(`${g('year')}/${g('month')}/${g('day')}`);
 }
 
-function frame(pptx: any, title: string, _brand?: string): Slide {
+/**
+ * Standard content slide frame matching the sample template:
+ * - Rotated rounded diamond corner (top-right on intro slides, top-left on data slides)
+ * - Right-aligned Persian slide title at (x=0.75, y=0.40, w=11.35, h=0.90)
+ * - Official Retail Solutions logo at bottom-left (x=0.09, y=6.84, w=0.72, h=0.58)
+ * - No client brand name in the footer
+ */
+function frame(pptx: any, title: string, corner: 'left' | 'right' = 'left'): Slide {
   const slide = pptx.addSlide();
   slide.background = { color: 'FFFFFF' };
-  // The Retail Solutions blue corner at the top left.
-  slide.addShape('roundRect', { x: -0.5, y: 0.52, w: 0.95, h: 0.95, rectRadius: 0.12, rotate: 45, fill: { color: BRAND_BLUE }, line: { color: BRAND_BLUE } });
-  slide.addText(title, { x: 0.9, y: 0.35, w: 11.4, h: 1.1, fontFace: FONT, fontSize: 34, bold: true, color: INK, align: 'right', valign: 'middle', rtlMode: true, fit: 'shrink' });
-  // Official Retail Solutions logo at bottom left (brand name omitted from footer).
-  slide.addImage({ data: RS_LOGO_DATA_URI, x: 0.14, y: 6.76, w: 0.78, h: 0.63 });
+  if (corner === 'right') {
+    slide.addShape('roundRect', {
+      x: 12.77,
+      y: 0.21,
+      w: 1.48,
+      h: 1.48,
+      rectRadius: 0.14,
+      rotate: 45,
+      fill: { color: BRAND_BLUE },
+      line: { color: BRAND_BLUE },
+    });
+  } else {
+    slide.addShape('roundRect', {
+      x: -1.03,
+      y: 0.27,
+      w: 1.48,
+      h: 1.48,
+      rectRadius: 0.14,
+      rotate: 45,
+      fill: { color: BRAND_BLUE },
+      line: { color: BRAND_BLUE },
+    });
+  }
+  slide.addText(title, {
+    x: 0.75,
+    y: 0.4,
+    w: 11.35,
+    h: 0.9,
+    fontFace: FONT,
+    fontSize: 32,
+    bold: true,
+    color: INK,
+    align: 'right',
+    valign: 'middle',
+    rtlMode: true,
+    fit: 'shrink',
+  });
+  slide.addImage({ data: RS_LOGO_DATA_URI, x: 0.09, y: 6.84, w: 0.72, h: 0.58 });
   return slide;
 }
 
-/** Brand-blue framed area for a chart or a table. */
-function box(slide: Slide, x: number, y: number, w: number, h: number) {
-  slide.addShape('roundRect', { x, y, w, h, rectRadius: 0.12, fill: { color: 'FFFFFF' }, line: { color: BRAND_BLUE, width: 1.75 } });
+/** Brand-blue framed rounded container for charts, tables, and text blocks. */
+function box(slide: Slide, x: number, y: number, w: number, h: number, fill = 'FFFFFF') {
+  slide.addShape('roundRect', {
+    x,
+    y,
+    w,
+    h,
+    rectRadius: 0.12,
+    fill: { color: fill },
+    line: { color: BRAND_BLUE, width: 1.75 },
+  });
 }
 
-/** Small brand-blue tab with a store name, sitting on the frame. */
-function tab(slide: Slide, text: string, x: number, y: number, w: number, h = 0.32) {
-  slide.addText(text, { x, y, w, h, fontFace: FONT, fontSize: h < 0.3 ? 11 : 13, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', rtlMode: true, shape: 'roundRect', rectRadius: 0.06, fill: { color: BRAND_BLUE } });
+/** Filled brand-blue pill tab (for store names or zone headers). */
+function pill(slide: Slide, text: string, x: number, y: number, w: number, h = 0.26, fontSize = 11) {
+  slide.addText(text, {
+    x,
+    y,
+    w,
+    h,
+    fontFace: FONT,
+    fontSize,
+    bold: true,
+    color: 'FFFFFF',
+    align: 'center',
+    valign: 'middle',
+    rtlMode: true,
+    shape: 'roundRect',
+    rectRadius: 0.08,
+    fill: { color: BRAND_BLUE },
+  });
 }
 
-/** Red-to-green downward arrow: highest friction (red) at the top, pointing down to lowest friction (green) at the bottom. */
+/** White pill label sitting on top of a framed box border (used in Executive Summary). */
+function floatingHeader(slide: Slide, text: string, boxX: number, boxY: number, boxW: number, pillW = 2.4) {
+  const x = boxX + (boxW - pillW) / 2;
+  slide.addText(text, {
+    x,
+    y: boxY - 0.21,
+    w: pillW,
+    h: 0.42,
+    fontFace: FONT,
+    fontSize: 15,
+    bold: true,
+    color: INK,
+    align: 'center',
+    valign: 'middle',
+    rtlMode: true,
+    shape: 'roundRect',
+    rectRadius: 0.08,
+    fill: { color: 'FFFFFF' },
+    line: { color: BRAND_BLUE, width: 1.25 },
+  });
+}
+
+/** Downward red-to-green arrow: highest friction (red) at the top, pointing down to lowest friction (green) at the bottom. */
 function arrow(slide: Slide, x: number, y: number, w: number, h: number) {
-  const head = Math.min(w * 0.55, h * 0.2);
+  const head = Math.min(w * 0.6, h * 0.2);
   const steps = 14;
   const from = [255, 26, 0];
   const to = [16, 176, 80];
   const bodyW = w * 0.5;
-  const shaftH = h - head;
+  const shaftH = Math.max(0.1, h - head);
   for (let i = 0; i < steps; i++) {
     const t = i / (steps - 1);
-    const c = from.map((f, k) => Math.round(f + (to[k] - f) * t).toString(16).padStart(2, '0')).join('');
-    slide.addShape('rect', { x: x + (w - bodyW) / 2, y: y + (shaftH / steps) * i, w: bodyW, h: shaftH / steps + 0.01, fill: { color: c }, line: { color: c } });
+    const c = from
+      .map((f, k) => Math.round(f + (to[k] - f) * t).toString(16).padStart(2, '0'))
+      .join('');
+    slide.addShape('rect', {
+      x: x + (w - bodyW) / 2,
+      y: y + (shaftH / steps) * i,
+      w: bodyW,
+      h: shaftH / steps + 0.01,
+      fill: { color: c },
+      line: { color: c },
+    });
   }
-  slide.addShape('triangle', { x, y: y + shaftH, w, h: head, rotate: 180, fill: { color: '10B050' }, line: { color: '10B050' } });
+  slide.addShape('triangle', {
+    x,
+    y: y + shaftH,
+    w,
+    h: head,
+    rotate: 180,
+    fill: { color: '10B050' },
+    line: { color: '10B050' },
+  });
 }
 
 function zoneRateMap(rate: StoreFrictionRate): Record<string, FrictionRateRow | undefined> {
@@ -108,13 +249,24 @@ function radar(
   );
   slide.addChart(
     pptx.charts.RADAR,
-    // The value is part of the axis label: nothing is drawn on top of the chart, so texts do not overlap.
     [{ name: 'نرخ اصطکاک (٪)', labels, values: ZONES.map((z) => pctNum(map[z]?.rate || 0)) }],
     {
-      x, y, w, h, radarStyle: 'standard', chartColors: [BRAND_BLUE], lineSize: compactLabels ? 2 : 2.5,
-      catAxisLabelFontFace: FONT, catAxisLabelFontSize: fontSize, catAxisLabelColor: INK,
-      valAxisHidden: true, valAxisMinVal: 0, valAxisMaxVal: axisMax, valGridLine: { color: 'E5E7EB', size: 0.75 },
-      showValue: false, showLegend: false,
+      x,
+      y,
+      w,
+      h,
+      radarStyle: 'marker',
+      chartColors: [BRAND_BLUE],
+      lineSize: compactLabels ? 2 : 2.5,
+      catAxisLabelFontFace: FONT,
+      catAxisLabelFontSize: fontSize,
+      catAxisLabelColor: INK,
+      valAxisHidden: true,
+      valAxisMinVal: 0,
+      valAxisMaxVal: axisMax,
+      valGridLine: { color: 'E2E8F0', size: 0.75 },
+      showValue: false,
+      showLegend: false,
     },
   );
 }
@@ -123,155 +275,523 @@ const axisMaxFor = (values: number[]) => Math.max(10, Math.ceil(Math.max(...valu
 
 const cell = (text: string, o: Record<string, unknown> = {}) => ({
   text,
-  options: { fontFace: FONT, fontSize: 14, color: INK, align: 'center', valign: 'middle', border: { type: 'solid', pt: 1, color: '000000' }, ...o },
+  options: {
+    fontFace: FONT,
+    fontSize: 13,
+    color: INK,
+    align: 'center',
+    valign: 'middle',
+    border: { type: 'solid', pt: 1, color: 'CBD5E1' },
+    ...o,
+  },
 });
 
-/* --- Slides ---------------------------------------------------------------- */
+/* --- Slide 1: Cover («Friction & Reward | Analysis») ----------------------- */
 
-/** One store: the figures table, the visit details and the radar. */
-function storePage(pptx: any, visit: VisitSession) {
-  const rate = computeStoreFrictionRate(visit.indicators, visit.responses);
-  if (!rate.total.indicators) return;
-  const slide = frame(pptx, `فروشگاه (${visit.branchName})`, visit.brandName);
-  const map = zoneRateMap(rate);
-  const head = ['', 'Indicators', 'FR Recorded', 'N/A', 'Weight'].map((t) => cell(t, { bold: true, border: t ? { type: 'solid', pt: 1, color: '000000' } : { type: 'none' } }));
-  const rows = ZONES.map((z) => {
-    const r = map[z];
-    return [cell(ZONE_EN[z], { bold: true, align: 'left' }), cell(String(r?.indicators ?? 0)), cell(String(r?.frictions ?? 0)), cell(String(r?.notApplicable ?? 0)), cell(pctEn(r?.rate ?? 0))];
+function coverSlide(pptx: any, subtitle: string, dateIso?: string) {
+  const slide = pptx.addSlide();
+  slide.background = { color: 'FFFFFF' };
+
+  // Left architectural dark-navy panel (x=0..6.67, y=0..6.31) with subtle RS geometric open-square motif
+  slide.addShape('rect', { x: 0, y: 0, w: 6.67, h: 6.31, fill: { color: INK }, line: { color: INK } });
+  // Geometric open-square lines echoing the official Retail Solutions mark
+  slide.addShape('rect', { x: 1.45, y: 1.15, w: 3.1, h: 0.14, fill: { color: BRAND_BLUE }, line: { color: BRAND_BLUE } });
+  slide.addShape('rect', { x: 1.45, y: 1.15, w: 0.14, h: 4.0, fill: { color: BRAND_BLUE }, line: { color: BRAND_BLUE } });
+  slide.addShape('rect', { x: 1.45, y: 5.01, w: 3.1, h: 0.14, fill: { color: BRAND_BLUE }, line: { color: BRAND_BLUE } });
+  slide.addShape('rect', { x: 4.41, y: 1.15, w: 0.14, h: 0.85, fill: { color: BRAND_BLUE }, line: { color: BRAND_BLUE } });
+  slide.addShape('rect', { x: 4.41, y: 4.3, w: 0.14, h: 0.85, fill: { color: BRAND_BLUE }, line: { color: BRAND_BLUE } });
+  slide.addText('CUSTOMER EXPERIENCE\nAUDIT REPORT', {
+    x: 2.0,
+    y: 2.55,
+    w: 3.8,
+    h: 1.2,
+    fontFace: FONT,
+    fontSize: 16,
+    bold: true,
+    color: 'FFFFFF',
+    align: 'left',
+    valign: 'middle',
   });
-  const t = rate.total;
-  const total = [cell('Total', { bold: true, color: BLUE, align: 'left' }), ...[String(t.indicators), String(t.frictions), String(t.notApplicable), pctEn(t.rate)].map((v) => cell(v, { bold: true, color: BLUE }))];
-  slide.addTable([head, ...rows, total], { x: 0.77, y: 1.98, w: 5.45, colW: [1.15, 1.25, 1.25, 0.8, 1.0], rowH: 0.36 });
 
-  const lines: [string, string][] = [['تاریخ بازدید', jalali(visit.completedAt || visit.startedAt)]];
-  if (visit.supervisorName) lines.push(['نام مدیر', visit.supervisorName]);
-  lines.push(['نام ارزیاب', visit.auditorName || '—']);
-  if (visit.evaluatorCode) lines.push(['کد ارزیاب', faDigits(visit.evaluatorCode)]);
-  lines.forEach(([label, value], i) => {
+  // Right panel frame & titles (matching slide1.xml coordinates)
+  slide.addShape('rect', {
+    x: 6.67,
+    y: 0.8,
+    w: 5.88,
+    h: 5.51,
+    fill: { color: 'F8FAFC' },
+    line: { color: 'E2E8F0', width: 1 },
+  });
+  slide.addShape('rect', {
+    x: 6.67,
+    y: 3.35,
+    w: 5.88,
+    h: 2.96,
+    fill: { color: 'F1F5F9' },
+    line: { color: 'E2E8F0', width: 1 },
+  });
+
+  slide.addText(
+    [
+      { text: 'Friction & Reward', options: { fontSize: 30, bold: true, color: INK, breakLine: true } },
+      { text: 'Analysis', options: { fontSize: 28, bold: true, color: BRAND_BLUE } },
+    ],
+    {
+      x: 7.2,
+      y: 1.15,
+      w: 4.85,
+      h: 1.5,
+      fontFace: FONT,
+      align: 'center',
+      valign: 'middle',
+    },
+  );
+
+  slide.addText(subtitle, {
+    x: 7.1,
+    y: 3.65,
+    w: 5.05,
+    h: 1.35,
+    fontFace: FONT,
+    fontSize: 20,
+    bold: true,
+    color: INK,
+    align: 'center',
+    valign: 'middle',
+    rtlMode: true,
+  });
+
+  if (dateIso) {
+    slide.addText(`تاریخ گزارش: ${jalali(dateIso)}`, {
+      x: 7.1,
+      y: 5.15,
+      w: 5.05,
+      h: 0.45,
+      fontFace: FONT,
+      fontSize: 13,
+      color: GREY,
+      align: 'center',
+      valign: 'middle',
+      rtlMode: true,
+    });
+  }
+
+  // Bottom bar: official Retail Solutions logo centered (no client brand name)
+  slide.addImage({ data: RS_LOGO_DATA_URI, x: 6.08, y: 6.44, w: 1.18, h: 0.96 });
+}
+
+/* --- Slide 2: Introduction («مقدمه») --------------------------------------- */
+
+function introSlide(pptx: any, brand: string) {
+  const slide = frame(pptx, 'مقدمه', 'right');
+  const targetText = brand ? `فروشگاه‌های برند ${brand}` : 'فروشگاه‌های منتخب';
+  slide.addText(
+    [
+      {
+        text: 'یکی از جدیدترین ابزارهای بررسی عملکرد عملیات فروشگاه‌ها، روش ',
+        options: { color: INK },
+      },
+      {
+        text: 'Friction & Reward Analysis',
+        options: { bold: true, color: BRAND_BLUE },
+      },
+      {
+        text: ' است که طی دهه اخیر محبوبیت بسیار زیادی در صنعت ریتیل جهان پیدا نموده و برای اولین بار توسط شرکت ریتیل سلوشنز در ایران پیاده‌سازی و اجرا شده است.\n\n',
+        options: { color: INK },
+      },
+      {
+        text: 'در این سیستم، فروشگاه توسط یک ',
+        options: { color: INK },
+      },
+      {
+        text: 'چک‌لیست استاندارد',
+        options: { bold: true, color: INK },
+      },
+      {
+        text: ' برای آن شاخه از صنعت ریتیل (با قابلیت شخصی‌سازی برای برند و نوع فعالیت آن) مورد بررسی قرار گرفته و ',
+        options: { color: INK },
+      },
+      {
+        text: 'عوامل آسیب‌زننده به تجربه خرید',
+        options: { bold: true, color: INK },
+      },
+      {
+        text: ' در نواحی مختلف فروشگاه سنجیده و ارزیابی می‌شوند.\n\n',
+        options: { color: INK },
+      },
+      {
+        text: `در این گزارش، عوامل آسیب‌زننده به تجربه خرید در ${targetText} مورد بررسی قرار گرفته است.`,
+        options: { bold: true, color: INK },
+      },
+    ],
+    {
+      x: 0.75,
+      y: 2.0,
+      w: 11.35,
+      h: 4.35,
+      fontFace: FONT,
+      fontSize: 19,
+      align: 'right',
+      valign: 'middle',
+      rtlMode: true,
+      lineSpacingMultiple: 1.35,
+    },
+  );
+}
+
+/* --- Slide 3: Executive Summary («Executive Summary») ---------------------- */
+
+function executiveSummarySlide(pptx: any, visits: VisitSession[], brand: string) {
+  const slide = frame(pptx, 'Executive Summary', 'right');
+  const brandRate = computeFrictionRate(visits);
+  const sortedZones = [...brandRate.zones].sort((a, b) => b.rate - a.rate);
+  const topZones = sortedZones.filter((z) => z.frictions > 0).slice(0, 2);
+  const topTopics = topFrictionTopicsByCount(brandRate, 3);
+
+  // 2×2 boxes matching slide3.xml coordinates
+  box(slide, 6.54, 1.84, 5.56, 2.31);
+  floatingHeader(slide, 'تعریف اصطکاک', 6.54, 1.84, 5.56, 2.2);
+  slide.addText(
+    'در این گزارش، اصطکاک (Friction) به هر عامل محیطی، فرآیندی یا انسانی گفته می‌شود که:\n• سرعت حرکت و تصمیم‌گیری مشتری را کاهش داده،\n• موجب سردرگمی، تردید یا بی‌اعتمادی شده،\n• تجربه حضور و خرید در فروشگاه را دشوار یا فرسایشی نماید.\nاین اصطکاک‌ها به‌صورت گروه‌بندی‌شده در نقاط مختلف فروشگاه بررسی شده‌اند.',
+    {
+      x: 6.72,
+      y: 2.08,
+      w: 5.2,
+      h: 1.95,
+      fontFace: FONT,
+      fontSize: 12.5,
+      color: INK,
+      align: 'right',
+      valign: 'top',
+      rtlMode: true,
+      lineSpacingMultiple: 1.25,
+    },
+  );
+
+  box(slide, 0.75, 1.84, 5.56, 2.31);
+  floatingHeader(slide, 'هدف و روش ارزیابی', 0.75, 1.84, 5.56, 2.45);
+  slide.addText(
+    `این گزارش در پی ارزیابی کیفیت تجربه مشتری در فروشگاه‌های ${brand || 'منتخب'} است که با استفاده از چک‌لیست ساختاریافته، عوامل ایجادکننده اصطکاک را به‌صورت میدانی شناسایی کرده است.\nتمرکز این ارزیابی بر موارد ذیل می‌باشد:\n• شناسایی الگوهای اصطکاک در فروشگاه‌ها (منفرد / تکرارشونده)\n• شناسایی موارد غیرقابل انطباق (N/A) و محاسبه شاخص وزنی اصطکاک`,
+    {
+      x: 0.93,
+      y: 2.08,
+      w: 5.2,
+      h: 1.95,
+      fontFace: FONT,
+      fontSize: 12.5,
+      color: INK,
+      align: 'right',
+      valign: 'top',
+      rtlMode: true,
+      lineSpacingMultiple: 1.25,
+    },
+  );
+
+  box(slide, 6.54, 4.5, 5.56, 2.13);
+  floatingHeader(slide, 'نتیجه‌گیری', 6.54, 4.5, 5.56, 2.0);
+  const zoneText = topZones.length
+    ? `بیشترین نرخ اصطکاک در بخش‌های «${topZones.map((z) => ZONE_FA[z.group] || z.group).join('» و «')}» مشاهده شده است.`
+    : 'در ارزیابی انجام‌شده اصطکاک قابل‌توجهی ثبت نشده است.';
+  slide.addText(
+    `یافته‌های این ارزیابی در ${faDigits(visits.length)} شعبه نشان می‌دهد:\n• مجموعاً ${faDigits(brandRate.total.frictions)} مورد اصطکاک (نرخ کل ${pctFa(brandRate.total.rate)}) شناسایی شده است.\n• ${zoneText}\n• رفع اصطکاک‌های پرتکرار مستقیماً موجب ارتقای تجربه خرید و تصویر برند می‌شود.`,
+    {
+      x: 6.72,
+      y: 4.74,
+      w: 5.2,
+      h: 1.78,
+      fontFace: FONT,
+      fontSize: 12.5,
+      color: INK,
+      align: 'right',
+      valign: 'top',
+      rtlMode: true,
+      lineSpacingMultiple: 1.25,
+    },
+  );
+
+  box(slide, 0.75, 4.5, 5.56, 2.13);
+  floatingHeader(slide, 'راهکارهای پیشنهادی', 0.75, 4.5, 5.56, 2.55);
+  const actionBullets = topTopics.length
+    ? topTopics.map((t, idx) => `${faDigits(idx + 1)}. اولویت‌دهی به اصلاح «${t.subject}» (${faDigits(t.frictions)} مورد ثبت‌شده)`).join('\n')
+    : '۱. حفظ استانداردهای فعلی و پایش دوره‌ای تجربه مشتری در شعب';
+  slide.addText(
+    `اقدامات کلیدی پیشنهادی بر پایهٔ پرتکرارترین یافته‌ها:\n${actionBullets}\n• همسان‌سازی استانداردهای اجرایی بین شعب و بازبینی دوره‌ای چک‌لیست.`,
+    {
+      x: 0.93,
+      y: 4.74,
+      w: 5.2,
+      h: 1.78,
+      fontFace: FONT,
+      fontSize: 12.5,
+      color: INK,
+      align: 'right',
+      valign: 'top',
+      rtlMode: true,
+      lineSpacingMultiple: 1.25,
+    },
+  );
+}
+
+/* --- Slide 4: Evaluated Groups («گروه‌های مورد ارزیابی») ------------------- */
+
+function evaluatedGroupsSlide(pptx: any, indicators: Indicator[], brand: string) {
+  if (!indicators.length) return;
+  const slide = frame(pptx, 'گروه‌های مورد ارزیابی', 'right');
+
+  // Exact RTL column x-positions from slide5.xml: FLOOR (10.01), SERVICES (7.71), TEAM (5.42), PRODUCT (3.13), CASH (0.83)
+  const colXs = [10.01, 7.71, 5.42, 3.13, 0.83];
+  const colW = 2.09;
+
+  ZONES.forEach((z, idx) => {
+    const x = colXs[idx];
+    const zoneInds = indicators.filter((i) => i.group === z);
+    const subjects = Array.from(new Set(zoneInds.map((i) => i.subject?.trim()).filter(Boolean)));
+
+    pill(slide, `${ZONE_FA[z]}\n(${faDigits(zoneInds.length)})`, x, 1.9, colW, 0.58, 13);
+
+    const isTall = idx === 0; // FLOOR column spans full height on the right
+    const boxH = isTall ? 3.73 : 1.92;
+    box(slide, x, 2.6, colW, boxH);
+
+    const maxItems = isTall ? 16 : 8;
+    const shownSubjects = subjects.slice(0, maxItems);
+    const listText = shownSubjects.length
+      ? shownSubjects.join('\n') + (subjects.length > maxItems ? `\nو ${faDigits(subjects.length - maxItems)} موضوع دیگر` : '')
+      : '—';
+
+    slide.addText(listText, {
+      x: x + 0.08,
+      y: 2.68,
+      w: colW - 0.16,
+      h: boxH - 0.14,
+      fontFace: FONT,
+      fontSize: isTall ? 11 : 11.5,
+      color: INK,
+      align: 'center',
+      valign: 'top',
+      rtlMode: true,
+      fit: 'shrink',
+      lineSpacingMultiple: 1.2,
+    });
+  });
+
+  // Bottom total KPIs box spanning columns 2..5 (x=0.83, y=4.67, w=8.97, h=1.65)
+  box(slide, 0.83, 4.67, 8.97, 1.65, 'F8FAFC');
+  slide.addText(
+    `کل شاخص‌های مورد بررسی در ارزیابی تجربه مشتری\nفروشگاه‌های ${brand || 'منتخب'} = ${faDigits(indicators.length)}`,
+    {
+      x: 0.95,
+      y: 4.82,
+      w: 8.73,
+      h: 1.35,
+      fontFace: FONT,
+      fontSize: 22,
+      bold: true,
+      color: INK,
+      align: 'center',
+      valign: 'middle',
+      rtlMode: true,
+      lineSpacingMultiple: 1.3,
+    },
+  );
+}
+
+/* --- Slide 5: Stores At a Glance 1 («ارزیابی فروشگاه‌ها در یک نگاه») ------- */
+
+function atAGlance(pptx: any, visits: VisitSession[]) {
+  const slide = frame(pptx, 'ارزیابی فروشگاه‌ها در یک نگاه', 'left');
+  const rows = visits
+    .map((v) => ({ name: v.branchName, rate: computeStoreFrictionRate(v.indicators, v.responses) }))
+    .sort((a, b) => b.rate.total.rate - a.rate.total.rate);
+
+  // 1. Left Box: Insight bullet + Bar Chart (x=0.75, y=1.99, w=5.43, h=4.59)
+  box(slide, 0.75, 1.99, 5.43, 4.59);
+
+  if (rows.length >= 2) {
+    const maxR = rows[0].rate.total.rate;
+    const minR = rows[rows.length - 1].rate.total.rate;
+    const bullet =
+      minR > 0.005
+        ? `* اختلاف اصطکاک بین اولین و آخرین فروشگاه ${faDigits((Math.round((maxR / minR) * 10) / 10).toString().replace('.', '٫'))} برابر می‌باشد.`
+        : `* بالاترین نرخ اصطکاک مربوط به شعبه «${rows[0].name}» (${pctFa(maxR)}) است.`;
+    slide.addText(bullet, {
+      x: 1.0,
+      y: 2.12,
+      w: 4.95,
+      h: 0.45,
+      fontFace: FONT,
+      fontSize: 12,
+      bold: true,
+      color: INK,
+      align: 'right',
+      valign: 'middle',
+      rtlMode: true,
+    });
+  }
+
+  slide.addChart(
+    pptx.charts.BAR,
+    [{ name: 'اصطکاک کلی فروشگاه', labels: rows.map((r) => clip(r.name, 16)), values: rows.map((r) => pctNum(r.rate.total.rate)) }],
+    {
+      x: 0.95,
+      y: rows.length >= 2 ? 2.65 : 2.15,
+      w: 5.08,
+      h: rows.length >= 2 ? 3.8 : 4.3,
+      barDir: 'col',
+      chartColors: [BRAND_BLUE],
+      barGapWidthPct: 80,
+      catAxisLabelFontFace: FONT,
+      catAxisLabelFontSize: 10.5,
+      catAxisLabelColor: INK,
+      valAxisLabelFontFace: FONT,
+      valAxisLabelFontSize: 10,
+      valAxisLabelColor: GREY,
+      valAxisMinVal: 0,
+      valAxisLabelFormatCode: '0"%"',
+      valGridLine: { color: 'E2E8F0', size: 0.5 },
+      showValue: true,
+      dataLabelFormatCode: '0"%"',
+      dataLabelFontSize: 11,
+      dataLabelFontFace: FONT,
+      dataLabelColor: INK,
+      dataLabelPosition: 'outEnd',
+      showValAxisTitle: true,
+      valAxisTitle: 'اصطکاک کلی فروشگاه',
+      valAxisTitleFontFace: FONT,
+      valAxisTitleFontSize: 11,
+      valAxisTitleColor: GREY,
+      showLegend: false,
+    },
+  );
+
+  // 2. Top-Right Box: Summary Table + Footnote + Arrow (x=6.67, y=1.99, w=5.43, h=2.25)
+  box(slide, 6.67, 1.99, 5.43, 2.25);
+  const hdr = ['فروشگاه', 'تعداد Friction', 'N/A', 'اصطکاک کلی'].map((t) =>
+    cell(t, {
+      bold: true,
+      color: 'FFFFFF',
+      fill: { color: BRAND_BLUE },
+      fontFace: FONT,
+      fontSize: 12,
+      border: { type: 'solid', pt: 1, color: 'FFFFFF' },
+    }),
+  );
+  const body = rows.map((r, i) =>
+    [
+      r.name,
+      faDigits(r.rate.total.frictions),
+      faDigits(r.rate.total.notApplicable),
+      pctFa(r.rate.total.rate),
+    ].map((t) =>
+      cell(t, {
+        fontFace: FONT,
+        fontSize: rows.length > 7 ? 10 : 11.5,
+        bold: true,
+        fill: { color: i % 2 === 0 ? 'E6F6FE' : 'F8FAFC' },
+        border: { type: 'solid', pt: 1, color: 'FFFFFF' },
+        rtlMode: true,
+      }),
+    ),
+  );
+  const rowH = Math.min(0.32, 1.62 / Math.max(rows.length + 1, 1));
+  slide.addTable([hdr, ...body], { x: 6.75, y: 2.05, w: 5.27, colW: [1.52, 1.45, 1.0, 1.3], rowH });
+
+  const totalIndicators = Math.max(...rows.map((r) => r.rate.total.indicators), 0);
+  slide.addText(`* کل شاخص‌های مورد بررسی در ارزیابی تجربه مشتری = ${faDigits(totalIndicators)}`, {
+    x: 6.75,
+    y: 3.88,
+    w: 5.27,
+    h: 0.3,
+    fontFace: FONT,
+    fontSize: 10,
+    color: INK,
+    align: 'right',
+    rtlMode: true,
+  });
+  if (rows.length >= 2) {
+    arrow(slide, 12.16, 2.45, 0.38, 1.5);
+  }
+
+  // 3. Bottom-Right Box: Zone Share Pie Chart + Insight Callout (x=6.67, y=4.46, w=5.43, h=2.12)
+  box(slide, 6.67, 4.46, 5.43, 2.12);
+  const zoneFr = ZONES.map((z) => rows.reduce((n, r) => n + (zoneRateMap(r.rate)[z]?.frictions || 0), 0));
+  const totalFr = zoneFr.reduce((a, b) => a + b, 0);
+  if (totalFr > 0) {
+    // Dynamic insight on the left side of the pie box, matching slide6.xml (x=6.73..8.55)
+    const rankedZones = ZONES.map((z, idx) => ({ z, count: zoneFr[idx] })).sort((a, b) => b.count - a.count);
+    const top1Share = Math.round((rankedZones[0].count / totalFr) * 100);
     slide.addText(
-      [{ text: `${label}: `, options: { color: INK } }, { text: value, options: { bold: true, color: INK } }],
-      { x: 0.6, y: 4.85 + i * 0.52, w: 5.6, h: 0.55, fontFace: FONT, fontSize: 22, align: 'right', valign: 'middle', rtlMode: true },
+      `* ${faDigits(top1Share)}٪ از کل اصطکاک‌های شناسایی‌شده مربوط به بخش «${ZONE_FA[rankedZones[0].z]}» است.`,
+      {
+        x: 6.76,
+        y: 4.62,
+        w: 1.85,
+        h: 1.8,
+        fontFace: FONT,
+        fontSize: 11,
+        color: INK,
+        align: 'right',
+        valign: 'middle',
+        rtlMode: true,
+        lineSpacingMultiple: 1.3,
+      },
     );
-  });
 
-  box(slide, 6.69, 1.97, 5.53, 4.62);
-  radar(pptx, slide, rate, 6.75, 2.05, 5.4, 4.45, axisMaxFor(ZONES.map((z) => pctNum(map[z]?.rate || 0))));
-}
-
-/** One store: every topic with 100% friction, however many there are. */
-function topTen(pptx: any, visit: VisitSession) {
-  const rate = computeStoreFrictionRate(visit.indicators, visit.responses);
-  if (!rate.total.indicators) return;
-  const slide = frame(pptx, `موضوع‌های با اصطکاک ۱۰۰٪ (${visit.branchName})`, visit.brandName);
-  box(slide, 0.78, 1.97, 11.97, 4.62);
-  const top = fullFrictionTopics(rate);
-  if (!top.length) {
-    slide.addText('موضوعی با اصطکاک ۱۰۰٪ وجود ندارد.', { x: 1, y: 3.5, w: 11.5, h: 0.6, fontFace: FONT, fontSize: 20, color: GREY, align: 'center', rtlMode: true });
-    return;
+    slide.addChart(
+      pptx.charts.PIE,
+      [{ name: 'سهم اصطکاک هر منطقه', labels: ZONES.map((z) => ZONE_EN[z]), values: zoneFr }],
+      {
+        x: 8.58,
+        y: 4.5,
+        w: 3.45,
+        h: 2.02,
+        chartColors: ZONES.map((z) => ZONE_COLOR[z]),
+        showPercent: true,
+        showValue: false,
+        dataLabelFormatCode: '0%',
+        dataLabelFontSize: 10,
+        dataLabelFontFace: FONT,
+        dataLabelColor: 'FFFFFF',
+        showLegend: true,
+        legendPos: 'r',
+        legendFontFace: FONT,
+        legendFontSize: 10,
+      },
+    );
   }
-  slide.addChart(
-    pptx.charts.BAR,
-    [{ name: 'اصطکاک کلی فروشگاه', labels: top.map((t) => clip(t.subject, 30)), values: top.map((t) => pctNum(t.rate)) }],
-    {
-      x: 0.9, y: 2.05, w: 11.75, h: 4.45, barDir: 'col', chartColors: [BRAND_BLUE], barGapWidthPct: 60,
-      catAxisLabelFontFace: FONT, catAxisLabelFontSize: 11, catAxisLabelColor: INK,
-      valAxisHidden: true, valGridLine: { style: 'none' }, valAxisMinVal: 0,
-      showValue: true, dataLabelFormatCode: '0.0"%"', dataLabelFontSize: 13, dataLabelFontFace: FONT, dataLabelColor: INK, dataLabelPosition: 'outEnd',
-      showValAxisTitle: false, showLegend: false,
-    },
-  );
 }
 
-/** One store: its ten topics with the most frictions, by count (not rate). */
-function topTenByCount(pptx: any, visit: VisitSession) {
-  const rate = computeStoreFrictionRate(visit.indicators, visit.responses);
-  if (!rate.total.indicators) return;
-  topTenByCountSlide(pptx, rate, `ده موضوع با بیشترین تعداد Friction (${visit.branchName})`, visit.brandName);
-}
+/* --- Slide 6: Stores At a Glance 2 — All Radars on One Slide («ارزیابی فروشگاه‌ها در یک نگاه») */
 
-/** The whole brand: its ten topics with the most frictions, summed over the branches' latest visits. */
-function brandTopTenByCount(pptx: any, visits: VisitSession[], brand: string) {
-  const rate = computeFrictionRate(visits);
-  if (!rate.total.indicators) return;
-  topTenByCountSlide(pptx, rate, `ده Friction اصلی (بیشترین تعداد) — کل ${brand}`, brand);
-}
-
-function topTenByCountSlide(pptx: any, rate: StoreFrictionRate, title: string, brand: string) {
-  const slide = frame(pptx, title, brand);
-  box(slide, 0.78, 1.97, 11.97, 4.62);
-  const top = topFrictionTopicsByCount(rate, 10);
-  if (!top.length) {
-    slide.addText('اصطکاکی ثبت نشده است.', { x: 1, y: 3.5, w: 11.5, h: 0.6, fontFace: FONT, fontSize: 20, color: GREY, align: 'center', rtlMode: true });
-    return;
-  }
-  slide.addChart(
-    pptx.charts.BAR,
-    [{ name: 'تعداد اصطکاک', labels: top.map((t) => clip(t.subject, 30)), values: top.map((t) => t.frictions) }],
-    {
-      x: 0.9, y: 2.05, w: 11.75, h: 4.45, barDir: 'col', chartColors: [BRAND_BLUE], barGapWidthPct: 60,
-      catAxisLabelFontFace: FONT, catAxisLabelFontSize: 11, catAxisLabelColor: INK,
-      valAxisHidden: true, valGridLine: { style: 'none' }, valAxisMinVal: 0,
-      showValue: true, dataLabelFormatCode: '0', dataLabelFontSize: 13, dataLabelFontFace: FONT, dataLabelColor: INK, dataLabelPosition: 'outEnd',
-      showValAxisTitle: false, showLegend: false,
-    },
-  );
-}
-
-/** Stores side by side, ranked per zone: the worst store is the first row of each column. */
-function rankByZone(pptx: any, visits: VisitSession[], brand: string) {
-  const slide = frame(pptx, 'رتبه‌بندی فروشگاه‌ها بر حسب گروه Friction', brand);
-  const rated = visits.map((v) => ({ name: v.branchName, map: zoneRateMap(computeStoreFrictionRate(v.indicators, v.responses)) }));
-  const n = Math.min(rated.length, 8);
-  const colW = 1.62;
-  const gap = 0.09;
-  const right = 11.3; // right edge of the first column
-  const headH = 0.7;
-  const rowH = Math.min(0.72, 4.5 / Math.max(n, 1));
-  ZONES.forEach((z, c) => {
-    const x = right - colW - c * (colW + gap);
-    slide.addText(ZONE_HEAD[z], { x, y: 1.87, w: colW, h: headH, fontFace: FONT, fontSize: 15, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', rtlMode: true, shape: 'roundRect', rectRadius: 0.1, fill: { color: BRAND_BLUE } });
-    const sorted = [...rated].sort((a, b) => (b.map[z]?.rate || 0) - (a.map[z]?.rate || 0));
-    // Equal rates share one cell: "A/B".
-    const cells: string[] = [];
-    for (const s of sorted) {
-      const r = s.map[z]?.rate || 0;
-      const last = cells.length ? sorted.filter((o) => cells[cells.length - 1].split('/').includes(o.name)) : [];
-      if (last.length && (last[0].map[z]?.rate || 0) === r) cells[cells.length - 1] += `/${s.name}`;
-      else cells.push(s.name);
-    }
-    for (let i = 0; i < n; i++) {
-      slide.addText(cells[i] || '', {
-        x, y: 1.87 + headH + 0.08 + i * (rowH + 0.08), w: colW, h: rowH, fontFace: FONT, fontSize: 15, bold: true, color: INK, align: 'center', valign: 'middle', rtlMode: true,
-        shape: 'roundRect', rectRadius: 0.1, fill: { color: i % 2 === 0 ? 'F1F5F9' : 'E2E8F0' },
-      });
-    }
-  });
-  arrow(slide, 1.98, 2.64, 0.7, 3.7);
-}
-
-/** Every branch's radar chart together on ONE single slide («ارزیابی فروشگاه‌ها در یک نگاه»). */
-function allRadarsInOneSlide(pptx: any, visits: VisitSession[], brand: string) {
-  const rates = visits.map((v) => ({ v, rate: computeStoreFrictionRate(v.indicators, v.responses) }));
+function allRadarsAtAGlance(pptx: any, visits: VisitSession[]) {
+  const rates = visits
+    .map((v) => ({ v, rate: computeStoreFrictionRate(v.indicators, v.responses) }))
+    .sort((a, b) => b.rate.total.rate - a.rate.total.rate);
   if (!rates.length) return;
 
-  const slide = frame(pptx, 'ارزیابی فروشگاه‌ها در یک نگاه', brand);
+  const slide = frame(pptx, 'ارزیابی فروشگاه‌ها در یک نگاه', 'left');
   const n = rates.length;
+
+  // Match slide7.xml 3×2 grid geometry (x=8.30, 4.52, 0.75; row1 y=1.84 h=2.22 with top pill; row2 y=4.14 h=2.29 with bottom pill)
   const cols =
     n <= 3 ? n :
     n === 4 ? 2 :
     n <= 6 ? 3 :
     n <= 8 ? 4 :
-    n <= 9 ? 3 :
-    n <= 12 ? 4 :
     Math.ceil(Math.sqrt(n * 1.6));
   const rows = Math.ceil(n / cols);
 
-  const area = { right: 12.65, left: 0.65, top: 1.65, bottom: 6.68 };
-  const gapX = 0.12;
-  const gapY = 0.12;
-  const cellW = (area.right - area.left - (cols - 1) * gapX) / cols;
-  const cellH = (area.bottom - area.top - (rows - 1) * gapY) / rows;
-  const labelH = Math.min(0.32, Math.max(0.22, cellH * 0.14));
+  const areaLeft = 0.75;
+  const areaRight = 12.02;
+  const gapX = 0.06;
+  const gapY = rows === 2 ? 0.08 : 0.28;
+  const areaTop = 1.84;
+  const areaBottom = 6.43;
+
+  const cellW = (areaRight - areaLeft - (cols - 1) * gapX) / cols;
+  const cellH = (areaBottom - areaTop - (rows - 1) * gapY) / rows;
+  const pillW = Math.min(1.65, cellW * 0.55);
+  const pillH = 0.24;
   const fontSize = rows === 1 && cols <= 2 ? 11 : cols <= 3 && rows <= 2 ? 9 : 8;
   const compactLabels = n >= 4;
   const axisMax = axisMaxFor(rates.flatMap((r) => ZONES.map((z) => pctNum(zoneRateMap(r.rate)[z]?.rate || 0))));
@@ -279,95 +799,395 @@ function allRadarsInOneSlide(pptx: any, visits: VisitSession[], brand: string) {
   rates.forEach((r, i) => {
     const col = i % cols;
     const row = Math.floor(i / cols);
-    const x = area.right - cellW - col * (cellW + gapX); // right-to-left
-    const y = area.top + row * (cellH + gapY);
+    const x = areaRight - cellW - col * (cellW + gapX);
+    const y = areaTop + row * (cellH + gapY);
     box(slide, x, y, cellW, cellH);
-    tab(slide, clip(r.v.branchName, 26), x + 0.08, y + 0.05, cellW - 0.16, labelH);
-    radar(pptx, slide, r.rate, x + 0.02, y + labelH + 0.05, cellW - 0.04, cellH - labelH - 0.07, axisMax, fontSize, compactLabels);
+
+    // Exactly like slide7.xml: top row pill sits ABOVE top border (y - 0.24), bottom row pill sits BELOW bottom border (y + cellH + 0.01)
+    const pillX = x + (cellW - pillW) / 2;
+    const pillY = rows === 2 && row === 1 ? y + cellH + 0.01 : y - pillH - 0.01;
+    pill(slide, clip(r.v.branchName, 20), pillX, pillY, pillW, pillH, 10.5);
+
+    radar(pptx, slide, r.rate, x + 0.04, y + 0.04, cellW - 0.08, cellH - 0.08, axisMax, fontSize, compactLabels);
   });
 }
 
-/** Detailed radars: two stores per slide, side by side. */
-function radarComparison(pptx: any, visits: VisitSession[], brand: string) {
-  const rates = visits.map((v) => ({ v, rate: computeStoreFrictionRate(v.indicators, v.responses) }));
-  // Each branch's radar with the branch name above its chart: two on a slide, side by side, so every chart
-  // is big and its labels have room (a radar shrinks to what is left of its width after the labels); a brand
-  // with more branches goes on to further slides.
-  const perSlide = 2;
-  const area = { right: 12.05, left: 0.75, top: 1.72, bottom: 6.8 };
-  for (let page = 0; page * perSlide < rates.length; page++) {
-    const slide = frame(pptx, `مقایسه نمودار اصطکاک فروشگاه‌های ${brand}`, brand);
-    const chunk = rates.slice(page * perSlide, (page + 1) * perSlide);
-    const n = chunk.length;
-    // The scale is shared by the charts on one slide, so they can be compared at a glance.
-    const axisMax = axisMaxFor(chunk.flatMap((r) => ZONES.map((z) => pctNum(zoneRateMap(r.rate)[z]?.rate || 0))));
-    const cols = n;
-    const rows = Math.ceil(n / cols);
-    const gap = 0.08;
-    const cellW = (area.right - area.left - (cols - 1) * gap) / cols;
-    const cellH = (area.bottom - area.top - (rows - 1) * gap) / rows;
-    const label = Math.min(0.36, cellH * 0.16);
-    const fontSize = 12;
-    chunk.forEach((r, i) => {
-      const col = i % cols;
-      const row = Math.floor(i / cols);
-      const x = area.right - cellW - col * (cellW + gap); // right to left, as the deck reads
-      const y = area.top + row * (cellH + gap);
-      box(slide, x, y, cellW, cellH);
-      tab(slide, clip(r.v.branchName, 28), x + 0.1, y + 0.06, cellW - 0.2, label);
-      radar(pptx, slide, r.rate, x + 0.02, y + label + 0.08, cellW - 0.04, cellH - label - 0.1, axisMax, fontSize);
+/* --- Store Slide A: «فروشگاه {شعبه}» (matching slide8, 10, 12, 14, 16) ----- */
+
+function storePage(pptx: any, visit: VisitSession) {
+  const rate = computeStoreFrictionRate(visit.indicators, visit.responses);
+  if (!rate.total.indicators) return;
+  const slide = frame(pptx, `فروشگاه ${visit.branchName}`, 'left');
+  const map = zoneRateMap(rate);
+
+  const head = ['', 'Indicators', 'FR Recorded', 'N/A', 'Weight'].map((t) =>
+    cell(t, {
+      bold: true,
+      fill: t ? { color: BRAND_BLUE } : undefined,
+      color: t ? 'FFFFFF' : INK,
+      border: t ? { type: 'solid', pt: 1, color: 'CBD5E1' } : { type: 'none' },
+    }),
+  );
+  const rows = ZONES.map((z, idx) => {
+    const r = map[z];
+    const rowFill = idx % 2 === 0 ? 'F8FAFC' : 'FFFFFF';
+    return [
+      cell(ZONE_EN[z], { bold: true, align: 'left', fill: { color: rowFill } }),
+      cell(String(r?.indicators ?? 0), { fill: { color: rowFill } }),
+      cell(String(r?.frictions ?? 0), { fill: { color: rowFill } }),
+      cell(String(r?.notApplicable ?? 0), { fill: { color: rowFill } }),
+      cell(pctEn(r?.rate ?? 0), { bold: true, fill: { color: rowFill } }),
+    ];
+  });
+  const t = rate.total;
+  const total = [
+    cell('Total', { bold: true, color: BLUE, align: 'left', fill: { color: 'E6F6FE' } }),
+    ...[String(t.indicators), String(t.frictions), String(t.notApplicable), pctEn(t.rate)].map((v) =>
+      cell(v, { bold: true, color: BLUE, fill: { color: 'E6F6FE' } }),
+    ),
+  ];
+  slide.addTable([head, ...rows, total], {
+    x: 0.75,
+    y: 1.99,
+    w: 5.44,
+    colW: [1.15, 1.25, 1.25, 0.8, 0.99],
+    rowH: 0.34,
+  });
+
+  // Visit metadata below table (matching slide8.xml x=0.86, y=4.40, w=5.32, h=2.22)
+  const lines: [string, string][] = [['تاریخ بازدید', jalali(visit.completedAt || visit.startedAt)]];
+  if (visit.supervisorName) lines.push(['نام مدیر', visit.supervisorName]);
+  lines.push(['نام ارزیاب', visit.auditorName || '—']);
+  if (visit.evaluatorCode) lines.push(['کد ارزیاب', faDigits(visit.evaluatorCode)]);
+  lines.forEach(([label, value], i) => {
+    slide.addText(
+      [
+        { text: `${label}: `, options: { color: GREY } },
+        { text: value, options: { bold: true, color: INK } },
+      ],
+      {
+        x: 0.75,
+        y: 4.55 + i * 0.48,
+        w: 5.44,
+        h: 0.46,
+        fontFace: FONT,
+        fontSize: 18,
+        align: 'right',
+        valign: 'middle',
+        rtlMode: true,
+      },
+    );
+  });
+
+  // Right framed radar chart (matching slide8.xml x=6.67, y=1.99, w=5.51, h=4.59)
+  box(slide, 6.67, 1.99, 5.51, 4.59);
+  radar(
+    pptx,
+    slide,
+    rate,
+    6.75,
+    2.06,
+    5.35,
+    4.45,
+    axisMaxFor(ZONES.map((z) => pctNum(map[z]?.rate || 0))),
+    11,
+    false,
+  );
+}
+
+/* --- Store Slide B: «ده Friction اصلی در فروشگاه {شعبه}» (matching slide9..17) */
+
+function collectStorePhotos(visit: VisitSession): { photo: EvidencePhoto; caption: string }[] {
+  const out: { photo: EvidencePhoto; caption: string }[] = [];
+  for (const ind of visit.indicators) {
+    const resp = visit.responses?.[ind.id];
+    if (resp?.answerState !== 'FRICTION' || !resp.photos?.length) continue;
+    for (const p of resp.photos) {
+      if (p.url && p.url.startsWith('data:image/')) {
+        out.push({
+          photo: p,
+          caption: clip(resp.comment?.trim() || p.caption?.trim() || ind.subject, 26),
+        });
+      }
+      if (out.length >= 4) return out;
+    }
+  }
+  return out;
+}
+
+function storeTopTenSlide(pptx: any, visit: VisitSession) {
+  const rate = computeStoreFrictionRate(visit.indicators, visit.responses);
+  if (!rate.total.indicators) return;
+  const slide = frame(pptx, `ده Friction اصلی در فروشگاه ${visit.branchName}`, 'left');
+
+  const photos = collectStorePhotos(visit);
+  const hasPhotos = photos.length > 0;
+  const chartBoxW = hasPhotos ? 6.7 : 11.35;
+
+  box(slide, 0.75, 1.99, chartBoxW, 4.59);
+
+  // Top 10 topics sorted by weighted zone share (matching chart4.xml) or count
+  const zoneMap = zoneRateMap(rate);
+  const scoredTopics = rate.topics
+    .filter((t) => t.frictions > 0)
+    .map((t) => {
+      const z = zoneMap[t.group];
+      const zAssessable = z ? z.indicators - z.notApplicable : 0;
+      const weightedRate = zAssessable > 0 ? t.frictions / zAssessable : t.rate;
+      return { ...t, weightedRate };
+    })
+    .sort((a, b) => b.weightedRate - a.weightedRate || b.frictions - a.frictions)
+    .slice(0, 10);
+
+  if (!scoredTopics.length) {
+    slide.addText('اصطکاکی در این فروشگاه ثبت نشده است.', {
+      x: 0.9,
+      y: 3.9,
+      w: chartBoxW - 0.3,
+      h: 0.6,
+      fontFace: FONT,
+      fontSize: 18,
+      color: GREY,
+      align: 'center',
+      rtlMode: true,
+    });
+  } else {
+    slide.addChart(
+      pptx.charts.BAR,
+      [
+        {
+          name: 'اصطکاک کلی فروشگاه',
+          labels: scoredTopics.map((t) => clip(t.subject, 28)),
+          values: scoredTopics.map((t) => pctNum(t.weightedRate)),
+        },
+      ],
+      {
+        x: 0.88,
+        y: 2.15,
+        w: chartBoxW - 0.26,
+        h: 4.3,
+        barDir: 'col',
+        chartColors: [BRAND_BLUE],
+        barGapWidthPct: 65,
+        catAxisLabelFontFace: FONT,
+        catAxisLabelFontSize: 10.5,
+        catAxisLabelColor: INK,
+        valAxisHidden: true,
+        valGridLine: { style: 'none' },
+        valAxisMinVal: 0,
+        showValue: true,
+        dataLabelFormatCode: '0.0"%"',
+        dataLabelFontSize: 11,
+        dataLabelFontFace: FONT,
+        dataLabelColor: INK,
+        dataLabelPosition: 'outEnd',
+        showValAxisTitle: false,
+        showLegend: false,
+      },
+    );
+  }
+
+  // When evidence photos exist (data URIs), render the exact 2×2 rounded photo grid from slide9.xml
+  if (hasPhotos) {
+    const slots = [
+      { x: 7.9, y: 1.99 },
+      { x: 10.54, y: 1.99 },
+      { x: 7.9, y: 4.38 },
+      { x: 10.54, y: 4.38 },
+    ];
+    photos.forEach((item, idx) => {
+      const slot = slots[idx];
+      if (!slot) return;
+      const base64Data = item.photo.url.replace(/^data:/, '');
+      slide.addImage({
+        data: base64Data,
+        x: slot.x,
+        y: slot.y,
+        w: 2.2,
+        h: 1.82,
+        rounding: true,
+      });
+      pill(slide, item.caption, slot.x, slot.y + 1.82, 2.2, 0.38, 10.5);
     });
   }
 }
 
-/** All stores: the ranking bar chart, the table and the zone split of all frictions. */
-function atAGlance(pptx: any, visits: VisitSession[], brand: string) {
-  const slide = frame(pptx, 'ارزیابی فروشگاه‌ها در یک نگاه', brand);
-  const rows = visits
-    .map((v) => ({ name: v.branchName, rate: computeStoreFrictionRate(v.indicators, v.responses) }))
-    .sort((a, b) => b.rate.total.rate - a.rate.total.rate);
+/* --- Slide 18: «رتبه‌بندی فروشگاه‌ها بر حسب گروه Friction» ----------------- */
 
-  box(slide, 0.75, 2.0, 5.4, 4.58);
+function rankByZone(pptx: any, visits: VisitSession[]) {
+  const slide = frame(pptx, 'رتبه‌بندی فروشگاه‌ها بر حسب گروه Friction', 'left');
+  const rated = visits.map((v) => ({
+    name: v.branchName,
+    map: zoneRateMap(computeStoreFrictionRate(v.indicators, v.responses)),
+  }));
+  const n = Math.min(Math.max(rated.length, 1), 10);
+
+  // Exact column geometry from slide18.xml: x = 10.40, 8.83, 7.25, 5.67, 4.10; w = 1.50
+  const colXs = [10.4, 8.83, 7.25, 5.67, 4.1];
+  const colW = 1.5;
+  const headY = 2.21;
+  const headH = 0.57;
+  const rowsStartY = 2.83;
+  const availH = 3.75;
+  const stepY = Math.min(0.61, availH / n);
+  const rowH = Math.max(0.3, stepY - 0.05);
+
+  ZONES.forEach((z, c) => {
+    const x = colXs[c];
+    pill(slide, ZONE_HEAD[z], x, headY, colW, headH, 13.5);
+
+    // Only stores with friction > 0 are ranked in that zone (matching slide18.xml Cash column);
+    // tied stores share "A/B" and occupy their tied rank slots so subsequent ranks align accurately.
+    const withFriction = rated
+      .filter((r) => (r.map[z]?.rate || 0) > 0)
+      .sort((a, b) => (b.map[z]?.rate || 0) - (a.map[z]?.rate || 0));
+
+    const cells: string[] = new Array(n).fill('');
+    let idx = 0;
+    while (idx < withFriction.length && idx < n) {
+      const rVal = withFriction[idx].map[z]?.rate || 0;
+      const tiedGroup = [withFriction[idx].name];
+      let j = idx + 1;
+      while (j < withFriction.length && Math.abs((withFriction[j].map[z]?.rate || 0) - rVal) < 1e-6) {
+        tiedGroup.push(withFriction[j].name);
+        j++;
+      }
+      const label = tiedGroup.join('/');
+      for (let k = idx; k < j && k < n; k++) {
+        cells[k] = label;
+      }
+      idx = j;
+    }
+
+    for (let i = 0; i < n; i++) {
+      slide.addText(cells[i], {
+        x,
+        y: rowsStartY + i * stepY,
+        w: colW,
+        h: rowH,
+        fontFace: FONT,
+        fontSize: cells[i].length > 14 ? 11 : 13.5,
+        bold: true,
+        color: INK,
+        align: 'center',
+        valign: 'middle',
+        rtlMode: true,
+        shape: 'roundRect',
+        rectRadius: 0.1,
+        fill: { color: i % 2 === 0 ? 'F1F5F9' : 'E2E8F0' },
+      });
+    }
+  });
+
+  // Downward arrow at exact slide18.xml position (x=2.85) matching table rows height
+  const totalRowsH = Math.max(1.2, (n - 1) * stepY + rowH);
+  arrow(slide, 2.85, rowsStartY, 0.68, totalRowsH);
+}
+
+/* --- Common Top-10 Frictions («ده اصطکاک اول مشترک در فروشگاه‌ها», slide24) - */
+
+function commonTopTenSlide(pptx: any, visits: VisitSession[]) {
+  const rate = computeFrictionRate(visits);
+  if (!rate.total.indicators) return;
+  const slide = frame(pptx, 'ده اصطکاک اول مشترک در فروشگاه‌ها', 'left');
+
+  const top = topFrictionTopicsByCount(rate, 10);
+  const colXs = [10.01, 7.71, 5.42, 3.13, 0.83];
+  const colW = 2.09;
+
+  // Top 5 zone boxes showing which of the top-10 frictions fall in each zone (matching slide24.xml)
+  ZONES.forEach((z, idx) => {
+    const x = colXs[idx];
+    pill(slide, `${ZONE_FA[z]} | ${ZONE_EN[z]}`, x, 1.57, colW, 0.52, 11);
+    box(slide, x, 2.18, colW, 1.35);
+
+    const inZone = top.filter((t) => t.group === z);
+    const txt = inZone.length
+      ? inZone.map((t) => `${t.subject} (${faDigits(t.frictions)})`).join('\n')
+      : 'بدون اصطکاک پرتکرار';
+    slide.addText(txt, {
+      x: x + 0.08,
+      y: 2.25,
+      w: colW - 0.16,
+      h: 1.2,
+      fontFace: FONT,
+      fontSize: 10.5,
+      bold: inZone.length > 0,
+      color: inZone.length > 0 ? INK : GREY,
+      align: 'center',
+      valign: 'middle',
+      rtlMode: true,
+      fit: 'shrink',
+    });
+  });
+
+  // Bottom wide chart box (x=0.75, y=3.78, w=11.35, h=2.82)
+  box(slide, 0.75, 3.78, 11.35, 2.82);
+  if (!top.length) {
+    slide.addText('اصطکاکی ثبت نشده است.', {
+      x: 1,
+      y: 4.9,
+      w: 11.1,
+      h: 0.5,
+      fontFace: FONT,
+      fontSize: 18,
+      color: GREY,
+      align: 'center',
+      rtlMode: true,
+    });
+    return;
+  }
+
   slide.addChart(
     pptx.charts.BAR,
-    [{ name: 'اصطکاک کلی فروشگاه', labels: rows.map((r) => clip(r.name, 16)), values: rows.map((r) => pctNum(r.rate.total.rate)) }],
+    [{ name: 'تعداد اصطکاک', labels: top.map((t) => clip(t.subject, 26)), values: top.map((t) => t.frictions) }],
     {
-      x: 0.85, y: 2.1, w: 5.2, h: 4.4, barDir: 'col', chartColors: [BRAND_BLUE], barGapWidthPct: 80,
-      catAxisLabelFontFace: FONT, catAxisLabelFontSize: 11, catAxisLabelColor: INK,
-      valAxisLabelFontSize: 10, valAxisLabelColor: GREY, valAxisMinVal: 0, valAxisLabelFormatCode: '0"%"', valGridLine: { style: 'none' },
-      showValue: true, dataLabelFormatCode: '0"%"', dataLabelFontSize: 12, dataLabelFontFace: FONT, dataLabelColor: INK, dataLabelPosition: 'outEnd',
-      showValAxisTitle: true, valAxisTitle: 'اصطکاک کلی فروشگاه', valAxisTitleFontFace: FONT, valAxisTitleFontSize: 12, valAxisTitleColor: GREY,
+      x: 0.9,
+      y: 3.9,
+      w: 11.05,
+      h: 2.6,
+      barDir: 'col',
+      chartColors: [BRAND_BLUE],
+      barGapWidthPct: 65,
+      catAxisLabelFontFace: FONT,
+      catAxisLabelFontSize: 10,
+      catAxisLabelColor: INK,
+      valAxisHidden: true,
+      valGridLine: { style: 'none' },
+      valAxisMinVal: 0,
+      showValue: true,
+      dataLabelFormatCode: '0',
+      dataLabelFontSize: 11.5,
+      dataLabelFontFace: FONT,
+      dataLabelColor: INK,
+      dataLabelPosition: 'outEnd',
+      showValAxisTitle: false,
       showLegend: false,
     },
   );
+}
 
-  box(slide, 6.62, 2.0, 5.4, 2.25);
-  const hdr = ['فروشگاه', 'تعداد Friction', 'N/A', 'اصطکاک کلی'].map((t) => cell(t, { bold: true, color: 'FFFFFF', fill: { color: BRAND_BLUE }, fontFace: FONT, fontSize: 13, border: { type: 'solid', pt: 1, color: 'FFFFFF' } }));
-  const shown = rows;
-  const body = shown.map((r, i) =>
-    [r.name, faDigits(r.rate.total.frictions), faDigits(r.rate.total.notApplicable), `٪${faDigits(Math.round(r.rate.total.rate * 100))}`].map((t) =>
-      cell(t, { fontFace: FONT, fontSize: shown.length > 8 ? 10 : 12, bold: true, fill: { color: i % 2 === 0 ? 'E6F6FE' : 'F8FAFC' }, border: { type: 'solid', pt: 1, color: 'FFFFFF' }, rtlMode: true }),
-    ),
-  );
-  const rowH = Math.min(0.34, 1.65 / Math.max(shown.length + 1, 1));
-  slide.addTable([hdr, ...body], { x: 6.7, y: 2.08, w: 5.24, colW: [1.5, 1.45, 1.0, 1.29], rowH });
-  const totalIndicators = Math.max(...rows.map((r) => r.rate.total.indicators));
-  slide.addText(`* کل شاخص‌های مورد بررسی در ارزیابی تجربه مشتری = ${faDigits(totalIndicators)}`, { x: 6.7, y: 3.88, w: 5.24, h: 0.3, fontFace: FONT, fontSize: 10, color: INK, align: 'right', rtlMode: true });
-  arrow(slide, 12.1, 2.45, 0.4, 1.55);
+/* --- Closing Slide («با تشکر از شما», matching slide22.xml) ---------------- */
 
-  box(slide, 6.62, 4.4, 5.4, 2.18);
-  const zoneFr = ZONES.map((z) => rows.reduce((n, r) => n + (zoneRateMap(r.rate)[z]?.frictions || 0), 0));
-  if (zoneFr.some((n) => n > 0)) {
-    slide.addChart(
-      pptx.charts.PIE,
-      [{ name: 'سهم اصطکاک هر منطقه', labels: ZONES.map((z) => ZONE_EN[z]), values: zoneFr }],
-      {
-        x: 6.7, y: 4.45, w: 5.25, h: 2.08, chartColors: ZONES.map((z) => ZONE_COLOR[z]),
-        showPercent: true, showValue: false, dataLabelFormatCode: '0%', dataLabelFontSize: 11, dataLabelFontFace: FONT, dataLabelColor: INK,
-        showLegend: true, legendPos: 'r', legendFontFace: FONT, legendFontSize: 11,
-      },
-    );
-  }
+function closingSlide(pptx: any) {
+  const slide = pptx.addSlide();
+  slide.background = { color: 'FFFFFF' };
+
+  slide.addText('با تشکر از شما', {
+    x: 2.58,
+    y: 2.22,
+    w: 8.17,
+    h: 1.72,
+    fontFace: FONT,
+    fontSize: 54,
+    bold: true,
+    color: BRAND_BLUE,
+    align: 'center',
+    valign: 'middle',
+    rtlMode: true,
+  });
+
+  slide.addImage({ data: RS_LOGO_DATA_URI, x: 6.08, y: 5.85, w: 1.18, h: 0.96 });
 }
 
 /* --- Decks ----------------------------------------------------------------- */
@@ -381,18 +1201,16 @@ async function newDeck(): Promise<any> {
   return pptx;
 }
 
-/**
- * Download names are ASCII only: some browsers drop a Persian file name altogether and save the file as
- * "download" with no extension, which PowerPoint cannot open. The Persian title is inside the deck.
- */
-const deckFileName = (kind: 'Store' | 'Business') => `RS_${kind}_Report_${new Date().toISOString().slice(0, 10)}.pptx`;
+const deckFileName = (kind: 'Store' | 'Business') =>
+  `RS_${kind}_Report_${new Date().toISOString().slice(0, 10)}.pptx`;
 
 export interface BuiltDeck {
   blob: Blob;
   fileName: string;
 }
 
-const toBlob = async (pptx: any): Promise<Blob> => (await pptx.write({ outputType: 'blob', compression: true })) as Blob;
+const toBlob = async (pptx: any): Promise<Blob> =>
+  (await pptx.write({ outputType: 'blob', compression: true })) as Blob;
 
 /** Starts the browser download of a built deck. */
 export function saveDeck(deck: BuiltDeck) {
@@ -403,17 +1221,23 @@ export function saveDeck(deck: BuiltDeck) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  // Keep the address alive: a "download again" link in the page uses the same one.
   return url;
 }
 
-/** The deck of one store's visit. */
+/** Single-store deck following the official Retail Solutions template. */
 export async function buildStoreDeck(visit: VisitSession): Promise<BuiltDeck> {
   const pptx = await newDeck();
   pptx.title = `گزارش ${visit.brandName} - ${visit.branchName}`;
+  coverSlide(
+    pptx,
+    `ارزیابی پارامترهای مؤثر بر تجربه مشتری در فروشگاه ${visit.brandName} — ${visit.branchName}`,
+    visit.completedAt || visit.startedAt,
+  );
+  introSlide(pptx, `${visit.brandName} (${visit.branchName})`);
+  evaluatedGroupsSlide(pptx, visit.indicators, visit.brandName);
   storePage(pptx, visit);
-  topTen(pptx, visit);
-  topTenByCount(pptx, visit);
+  storeTopTenSlide(pptx, visit);
+  closingSlide(pptx);
   return { blob: await toBlob(pptx), fileName: deckFileName('Store') };
 }
 
@@ -421,25 +1245,63 @@ export async function downloadStoreDeck(visit: VisitSession) {
   saveDeck(await buildStoreDeck(visit));
 }
 
-/** The deck of a whole brand: the business slides, then two slides for every branch's latest visit. */
-export async function buildBusinessDeck(brandNames: string | string[], visits: VisitSession[]): Promise<BuiltDeck | null> {
+/**
+ * Complete Business deck following the exact slide sequence & titles of
+ * "Report - FR Analysis":
+ *   Cover → مقدمه → Executive Summary → گروه‌های مورد ارزیابی →
+ *   ارزیابی فروشگاه‌ها در یک نگاه (table/bar/pie) →
+ *   ارزیابی فروشگاه‌ها در یک نگاه (all radars on one slide) →
+ *   [فروشگاه {شعبه} + ده Friction اصلی در فروشگاه {شعبه}] for every branch →
+ *   رتبه‌بندی فروشگاه‌ها بر حسب گروه Friction →
+ *   ده اصطکاک اول مشترک در فروشگاه‌ها →
+ *   با تشکر از شما
+ */
+export async function buildBusinessDeck(
+  brandNames: string | string[],
+  visits: VisitSession[],
+): Promise<BuiltDeck | null> {
   const brandName = (Array.isArray(brandNames) ? brandNames[0] : brandNames) || '';
   const latest = latestVisitPerBranch(brandNames, visits);
   if (!latest.length) return null;
+
+  // Order branches from highest friction rate to lowest, matching the reference deck
+  const orderedBranches = [...latest].sort(
+    (a, b) =>
+      computeStoreFrictionRate(b.indicators, b.responses).total.rate -
+      computeStoreFrictionRate(a.indicators, a.responses).total.rate,
+  );
+  const newestDate = orderedBranches
+    .map((v) => v.completedAt || v.startedAt)
+    .filter(Boolean)
+    .sort()
+    .pop();
+
+  // Representative checklist with the largest indicator set across branches
+  const repIndicators = [...orderedBranches].sort((a, b) => b.indicators.length - a.indicators.length)[0].indicators;
+
   const pptx = await newDeck();
   pptx.title = `گزارش کل کسب‌وکار ${brandName}`;
-  atAGlance(pptx, latest, brandName);
-  rankByZone(pptx, latest, brandName);
-  allRadarsInOneSlide(pptx, latest, brandName);
-  if (latest.length > 2) {
-    radarComparison(pptx, latest, brandName);
-  }
-  brandTopTenByCount(pptx, latest, brandName);
-  for (const visit of latest) {
+
+  coverSlide(
+    pptx,
+    `ارزیابی پارامترهای مؤثر بر تجربه مشتری در فروشگاه‌های ${brandName}`,
+    newestDate,
+  );
+  introSlide(pptx, brandName);
+  executiveSummarySlide(pptx, orderedBranches, brandName);
+  evaluatedGroupsSlide(pptx, repIndicators, brandName);
+  atAGlance(pptx, orderedBranches);
+  allRadarsAtAGlance(pptx, orderedBranches);
+
+  for (const visit of orderedBranches) {
     storePage(pptx, visit);
-    topTen(pptx, visit);
-    topTenByCount(pptx, visit);
+    storeTopTenSlide(pptx, visit);
   }
+
+  rankByZone(pptx, orderedBranches);
+  commonTopTenSlide(pptx, orderedBranches);
+  closingSlide(pptx);
+
   return { blob: await toBlob(pptx), fileName: deckFileName('Business') };
 }
 
