@@ -242,11 +242,12 @@ function radar(
   compactLabels = false,
 ) {
   const map = zoneRateMap(rate);
-  const labels = ZONES.map((z) =>
-    compactLabels
-      ? `${ZONE_FA[z]}\n${pctNum(map[z]?.rate || 0)}%`
-      : `${ZONE_FA[z]}\n${z} ${pctNum(map[z]?.rate || 0)}%`,
-  );
+  const labels = ZONES.map((z) => {
+    const p = faDigits(Math.round((map[z]?.rate || 0) * 100));
+    return compactLabels
+      ? `${ZONE_FA[z]}\n٪${p}`
+      : `${ZONE_FA[z]}\n${ZONE_EN[z]} · ٪${p}`;
+  });
   slide.addChart(
     pptx.charts.RADAR,
     [{ name: 'نرخ اصطکاک (٪)', labels, values: ZONES.map((z) => pctNum(map[z]?.rate || 0)) }],
@@ -257,14 +258,15 @@ function radar(
       h,
       radarStyle: 'marker',
       chartColors: [BRAND_BLUE],
-      lineSize: compactLabels ? 2 : 2.5,
+      lineSize: compactLabels ? 2.25 : 2.75,
       catAxisLabelFontFace: FONT,
       catAxisLabelFontSize: fontSize,
       catAxisLabelColor: INK,
-      valAxisHidden: true,
+      valAxisHidden: false,
       valAxisMinVal: 0,
       valAxisMaxVal: axisMax,
-      valGridLine: { color: 'E2E8F0', size: 0.75 },
+      valAxisMajorUnit: Math.max(5, Math.round(axisMax / 4)),
+      valGridLine: { color: 'CBD5E1', size: 0.75 },
       showValue: false,
       showLegend: false,
     },
@@ -1209,8 +1211,97 @@ export interface BuiltDeck {
   fileName: string;
 }
 
-const toBlob = async (pptx: any): Promise<Blob> =>
-  (await pptx.write({ outputType: 'blob', compression: true })) as Blob;
+/**
+ * Post-processes the generated PPTX OpenXML archive so:
+ * 1. Legacy Chinese Big5/GB2312 charset flags (`charset="-120"`, `charset="-122"`) injected by
+ *    PptxGenJS on `<a:cs>` / `<a:ea>` are stripped and `lang="fa-IR"` + `<a:cs typeface="Vazirmatn"/>`
+ *    are enforced across slides, charts, and theme1.xml (preventing Chinese CJK font substitution).
+ * 2. Radar ("spider-web") charts render crisp concentric pentagon rings + 5 radial spokes, with clean
+ *    white-filled blue vertex markers, bold axis labels, and no cluttering vertical axis numbers.
+ */
+async function polishPptxXml(rawBuffer: ArrayBuffer): Promise<Blob> {
+  const JSZip = (await import('jszip')).default;
+  const zip = await JSZip.loadAsync(rawBuffer);
+
+  const fontTriple = `<a:latin typeface="${FONT}"/><a:ea typeface="${FONT}"/><a:cs typeface="${FONT}"/>`;
+
+  for (const fileName of Object.keys(zip.files)) {
+    if (fileName === 'ppt/theme/theme1.xml') {
+      let xml = await zip.file(fileName)!.async('string');
+      xml = xml
+        .replace(/<a:ea typeface="[^"]*"\/>/g, `<a:ea typeface="${FONT}"/>`)
+        .replace(/<a:cs typeface="[^"]*"\/>/g, `<a:cs typeface="${FONT}"/>`)
+        .replace(/<a:font script="Arab" typeface="[^"]*"\/>/g, `<a:font script="Arab" typeface="${FONT}"/>`)
+        .replace(/<a:font script="(?:Jpan|Hang|Hans|Hant)" typeface="[^"]*"\/>/g, '');
+      zip.file(fileName, xml);
+    } else if (/^ppt\/slides\/slide\d+\.xml$/.test(fileName)) {
+      let xml = await zip.file(fileName)!.async('string');
+      // Remove legacy GDI Chinese charset="-120" (Big5) and charset="-122" (GB2312) attributes
+      xml = xml
+        .replace(/\s+pitchFamily="[^"]*"/g, '')
+        .replace(/\s+charset="[^"]*"/g, '')
+        .replace(/lang="en-US"/g, 'lang="fa-IR"');
+      zip.file(fileName, xml);
+    } else if (/^ppt\/charts\/chart\d+\.xml$/.test(fileName)) {
+      let xml = await zip.file(fileName)!.async('string');
+      // Ensure every chart run (axes, data labels, legends) sets Latin + EA + Complex Script (Persian) to Vazirmatn
+      xml = xml
+        .replace(/<a:latin typeface="[^"]*"[^>]*\/>/g, fontTriple)
+        .replace(/lang="en-US"/g, 'lang="fa-IR"');
+
+      if (xml.includes('<c:radarChart>')) {
+        // 1. Remove opaque solidFill on the radar series so only the crisp stroke + markers show over the web,
+        //    and give vertex markers a white inner fill with a bold brand-blue ring.
+        xml = xml.replace(
+          /(<c:ser>[\s\S]*?<c:spPr>)<a:solidFill><a:srgbClr val="[0-9A-Fa-f]+"\/><\/a:solidFill>/,
+          '$1<a:noFill/>',
+        );
+        xml = xml.replace(
+          /<c:marker>[\s\S]*?<\/c:marker>/,
+          `<c:marker><c:symbol val="circle"/><c:size val="7"/><c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="22225" cap="flat"><a:solidFill><a:srgbClr val="${BRAND_BLUE}"/></a:solidFill><a:prstDash val="solid"/></a:ln></c:spPr></c:marker>`,
+        );
+
+        // 2. Category axis: add 5 radial spider-web spokes (majorGridlines), subtle outer ring, bold labels, no ticks.
+        xml = xml.replace(
+          /(<c:catAx>[\s\S]*?)<c:majorTickMark val="[^"]*"\/>/,
+          '$1<c:majorGridlines><c:spPr><a:ln w="9525" cap="flat"><a:solidFill><a:srgbClr val="CBD5E1"/></a:solidFill><a:prstDash val="solid"/></a:ln></c:spPr></c:majorGridlines><c:majorTickMark val="none"/>',
+        );
+        xml = xml.replace(
+          /(<c:catAx>[\s\S]*?<a:srgbClr val=")888888(")/,
+          '$1CBD5E1$2',
+        );
+        xml = xml.replace(
+          /(<c:catAx>[\s\S]*?<a:defRPr[^>]*?)\sb="0"/,
+          '$1 b="1"',
+        );
+
+        // 3. Value axis: keep concentric pentagon web rings visible (delete="0"), hide numeric tick labels (tickLblPos="none")
+        //    and hide the heavy center vertical axis spine.
+        xml = xml
+          .replace(/(<c:valAx>[\s\S]*?)<c:delete val="1"\/>/, '$1<c:delete val="0"/>')
+          .replace(/(<c:valAx>[\s\S]*?)<c:majorTickMark val="[^"]*"\/>/, '$1<c:majorTickMark val="none"/>')
+          .replace(/(<c:valAx>[\s\S]*?)<c:tickLblPos val="[^"]*"\/>/, '$1<c:tickLblPos val="none"/>')
+          .replace(
+            /(<c:valAx>[\s\S]*?<c:tickLblPos val="none"\/>\s*)<c:spPr>[\s\S]*?<\/c:spPr>/,
+            '$1<c:spPr><a:ln><a:noFill/></a:ln></c:spPr>',
+          );
+      }
+
+      zip.file(fileName, xml);
+    }
+  }
+
+  return zip.generateAsync({
+    type: 'blob',
+    mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    compression: 'DEFLATE',
+  });
+}
+
+const toBlob = async (pptx: any): Promise<Blob> => {
+  const raw = (await pptx.write({ outputType: 'arraybuffer', compression: true })) as ArrayBuffer;
+  return polishPptxXml(raw);
+};
 
 /** Starts the browser download of a built deck. */
 export function saveDeck(deck: BuiltDeck) {
