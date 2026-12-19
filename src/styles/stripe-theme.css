@@ -1,0 +1,483 @@
+/* ===========================================================================
+   RETAIL SOLUTIONS — STRIPE-INSPIRED EXECUTIVE DESIGN SYSTEM (RTL PERSIAN)
+   ===========================================================================
+   Single cohesive visual layer loaded last.
+   Palette follows the 60-30-10 law:
+     60% Canvas:  #F6F9FC (light) / #0B1120 (dark)
+     30% Ink:     #0A2540 / #425466 / #697386 (light)
+     10% Accent:  #00A7F2 (Retail Solutions Brand Blue)
+   =========================================================================== */
+
+:root,
+[data-theme='light'] {
+  --st-canvas: #F6F9FC;
+  --st-surface: #FFFFFF;
+  --st-surface-subtle: #F7FAFC;
+  --st-border: #E3E8EE;
+  --st-border-strong: #CBD5E1;
+  --st-ink: #0A2540;
+  --st-ink-body: #3C4A5E;
+  --st-ink-muted: #697386;
+  --st-accent: #00A7F2;
+  --st-accent-hover: #0090D1;
+  --st-accent-soft: #EEF8FE;
+  --st-accent-ring: rgba(0, 167, 242, 0.18);
+  --st-shadow-xs: 0 1px 1px rgba(10, 37, 64, 0.04);
+  --st-shadow-sm: 0 2px 5px -1px rgba(50, 50, 93, 0.06), 0 1px 3px -1px rgba(0, 0, 0, 0.04);
+  --st-shadow-md: 0 6px 14px -4px rgba(50, 50, 93, 0.08), 0 2px 6px -2px rgba(0, 0, 0, 0.05);
+  --st-radius-control: 7px;
+  --st-radius-card: 10px;
+  --st-radius-lg: 12px;
+
+  /* Re-point global theme tokens */
+  --rd-canvas: var(--st-canvas);
+  --rd-surface: var(--st-surface);
+  --rd-surface-2: var(--st-surface-subtle);
+  --rd-line: var(--st-border);
+  --rd-line-strong: var(--st-border-strong);
+  --rd-ink: var(--st-ink);
+  --rd-ink-2: var(--st-ink-body);
+  --rd-muted: var(--st-ink-muted);
+  --rd-signal: var(--st-accent);
+  --rd-signal-bg: var(--st-accent-soft);
+  --rd-primary: var(--st-accent);
+  --rd-primary-hover: var(--st-accent-hover);
+  --theme-bg-main: var(--st-canvas);
+  --theme-card-bg: var(--st-surface);
+  --theme-card-border: var(--st-border);
+  --theme-text-primary: var(--st-ink);
+  --theme-text-secondary: var(--st-ink-body);
+  --theme-text-muted: var(--st-ink-muted);
+  --border-subtle: var(--st-border);
+}
+
+[data-theme='dark'] {
+  --st-canvas: #0B1120;
+  --st-surface: #111827;
+  --st-surface-subtle: #162033;
+  --st-border: rgba(255, 255, 255, 0.08);
+  --st-border-strong: rgba(255, 255, 255, 0.16);
+  --st-ink: #F1F5F9;
+  --st-ink-body: #CBD5E1;
+  --st-ink-muted: #8FA0B5;
+  --st-accent: #00A7F2;
+  --st-accent-hover: #25B6F5;
+  --st-accent-soft: rgba(0, 167, 242, 0.14);
+  --st-accent-ring: rgba(0, 167, 242, 0.28);
+  --st-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --st-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.4);
+  --st-shadow-md: 0 10px 24px -6px rgba(0, 0, 0, 0.55);
+
+  --rd-canvas: var(--st-canvas);
+  --rd-surface: var(--st-surface);
+  --rd-surface-2: var(--st-surface-subtle);
+  --rd-line: var(--st-border);
+  --rd-line-strong: var(--st-border-strong);
+  --rd-ink: var(--st-ink);
+  --rd-ink-2: var(--st-ink-body);
+  --rd-muted: var(--st-ink-muted);
+  --rd-signal: var(--st-accent);
+  --rd-signal-bg: var(--st-accent-soft);
+  --rd-primary: var(--st-accent);
+  --rd-primary-hover: var(--st-accent-hover);
+  --theme-bg-main: var(--st-canvas);
+  --theme-card-bg: var(--st-surface);
+  --theme-card-border: var(--st-border);
+  --theme-text-primary: var(--st-ink);
+  --theme-text-secondary: var(--st-ink-body);
+  --theme-text-muted: var(--st-ink-muted);
+  --border-subtle: var(--st-border);
+}
+
+/* --- Base Canvas & Typography -------------------------------------------- */
+html,
+body,
+.app-shell,
+.app-main {
+  background: var(--st-canvas) !important;
+  color: var(--st-ink);
+  font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Pure calm canvas: remove background watermark clutter */
+.home-watermark {
+  display: none !important;
+}
+
+/* Crisp tabular numerals for every metric, table value, and percentage */
+.home-kpi__value,
+.archive-table td,
+.fr-table td,
+.ltr-num,
+.archive-chip-count,
+.wizard-progress-pct,
+.stat-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Sidebar (Clean Stripe-Style Navigation) ----------------------------- */
+.app-sidebar {
+  background: var(--st-surface) !important;
+  border-inline-start: 1px solid var(--st-border) !important;
+  box-shadow: none !important;
+}
+.sidebar-header {
+  border-bottom: 1px solid var(--st-border) !important;
+  padding: 16px 16px !important;
+}
+.sidebar-group-heading {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em;
+  color: var(--st-ink-muted) !important;
+  padding: 10px 12px 4px !important;
+}
+.sidebar-nav-item {
+  position: relative;
+  border-radius: var(--st-radius-control) !important;
+  padding: 7px 10px !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  color: var(--st-ink-body) !important;
+  transition: background 140ms ease, color 140ms ease !important;
+}
+.sidebar-nav-item:hover {
+  background: var(--st-surface-subtle) !important;
+  color: var(--st-ink) !important;
+}
+.sidebar-nav-item.active {
+  background: var(--st-accent-soft) !important;
+  color: var(--st-accent) !important;
+  font-weight: 700 !important;
+}
+.sidebar-nav-item.active::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -8px;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--st-accent);
+}
+
+/* Calm cohesive sidebar icons (no rainbow noise) */
+.nav-icon-wrap {
+  background: transparent !important;
+  color: var(--st-ink-muted) !important;
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 6px !important;
+  transition: color 140ms ease !important;
+}
+.sidebar-nav-item:hover .nav-icon-wrap {
+  color: var(--st-ink) !important;
+}
+.sidebar-nav-item.active .nav-icon-wrap {
+  background: transparent !important;
+  color: var(--st-accent) !important;
+}
+
+.sidebar-active-session-pill {
+  background: var(--st-accent-soft) !important;
+  border: 1px solid rgba(0, 167, 242, 0.2) !important;
+  border-radius: var(--st-radius-control) !important;
+}
+.sidebar-user-card {
+  background: var(--st-surface-subtle) !important;
+  border: 1px solid var(--st-border) !important;
+  border-radius: var(--st-radius-card) !important;
+}
+.sidebar-account-btn {
+  background: var(--st-surface) !important;
+  border: 1px solid var(--st-border) !important;
+  border-radius: var(--st-radius-control) !important;
+}
+
+/* --- Unified Buttons (Stripe Sharp Controls) ----------------------------- */
+.btn-primary {
+  background: var(--st-accent) !important;
+  color: #FFFFFF !important;
+  border: 1px solid var(--st-accent) !important;
+  border-radius: var(--st-radius-control) !important;
+  min-height: 38px !important;
+  padding: 0 16px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  box-shadow: var(--st-shadow-xs) !important;
+  transition: background 140ms ease, transform 120ms ease, box-shadow 140ms ease !important;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--st-accent-hover) !important;
+  border-color: var(--st-accent-hover) !important;
+  box-shadow: var(--st-shadow-sm) !important;
+  transform: translateY(-1px) !important;
+}
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0) !important;
+}
+
+.btn-secondary,
+.archive-refresh,
+.archive-open {
+  background: var(--st-surface) !important;
+  color: var(--st-ink) !important;
+  border: 1px solid var(--st-border) !important;
+  border-radius: var(--st-radius-control) !important;
+  min-height: 36px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  box-shadow: var(--st-shadow-xs) !important;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease !important;
+}
+.btn-secondary:hover:not(:disabled),
+.archive-refresh:hover:not(:disabled),
+.archive-open:hover:not(:disabled) {
+  background: var(--st-surface-subtle) !important;
+  border-color: var(--st-border-strong) !important;
+}
+
+/* --- Inputs & Selects (Crisp Focus Rings) -------------------------------- */
+.input-rs,
+.archive-search,
+.archive-brand-select,
+.auth-input {
+  border: 1px solid var(--st-border) !important;
+  border-radius: var(--st-radius-control) !important;
+  background: var(--st-surface) !important;
+  color: var(--st-ink) !important;
+  box-shadow: var(--st-shadow-xs) !important;
+  transition: border-color 140ms ease, box-shadow 140ms ease !important;
+}
+.input-rs:focus,
+.archive-brand-select:focus,
+.auth-input:focus,
+.archive-search:focus-within {
+  border-color: var(--st-accent) !important;
+  box-shadow: 0 0 0 3px var(--st-accent-ring) !important;
+  outline: none !important;
+}
+
+/* --- Unified Cards & Surfaces -------------------------------------------- */
+.card-rs,
+.glass-panel,
+.home-kpi,
+.archive-card,
+.brand-card,
+.home-resume,
+.fr-card {
+  background: var(--st-surface) !important;
+  border: 1px solid var(--st-border) !important;
+  border-radius: var(--st-radius-card) !important;
+  box-shadow: var(--st-shadow-sm) !important;
+  backdrop-filter: none !important;
+}
+
+/* Refined semantic icon badges (calm, understated tint) */
+.ic-badge {
+  border-radius: 8px !important;
+  width: 34px !important;
+  height: 34px !important;
+}
+
+/* --- LandingPage: Executive Stripe Dashboard Layout ---------------------- */
+.home {
+  max-width: 1200px !important;
+  padding: 28px 28px 80px !important;
+}
+.home-head {
+  border-bottom: 1px solid var(--st-border) !important;
+  padding-bottom: 20px !important;
+  margin-bottom: 20px !important;
+}
+.home-title {
+  font-size: 26px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em;
+  color: var(--st-ink) !important;
+}
+.home-subtitle {
+  color: var(--st-ink-muted) !important;
+  font-size: 13.5px !important;
+  line-height: 1.8 !important;
+}
+.home-avatar-badge {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 10px !important;
+  font-size: 15px !important;
+  background: var(--st-accent) !important;
+  box-shadow: none !important;
+}
+.home-date-pill {
+  background: var(--st-surface) !important;
+  border: 1px solid var(--st-border) !important;
+  border-radius: var(--st-radius-control) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: var(--st-ink-body) !important;
+  padding: 6px 12px !important;
+  box-shadow: var(--st-shadow-xs) !important;
+}
+
+/* Prominent Stripe KPI Ribbon */
+.home-kpis {
+  gap: 14px !important;
+  margin-bottom: 22px !important;
+}
+.home-kpi {
+  padding: 18px 20px !important;
+  text-align: right;
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease !important;
+}
+.home-kpi.is-interactive:hover,
+.home-kpi.is-clickable:hover {
+  border-color: rgba(0, 167, 242, 0.5) !important;
+  box-shadow: var(--st-shadow-md) !important;
+  transform: translateY(-2px) !important;
+}
+.home-kpi__label {
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: var(--st-ink-muted) !important;
+}
+.home-kpi__value {
+  font-size: 30px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em;
+  color: var(--st-ink) !important;
+  margin: 6px 0 4px !important;
+}
+.home-kpi__hint {
+  font-size: 12px !important;
+  color: var(--st-ink-muted) !important;
+}
+
+/* --- Data-Dense Executive Tables ----------------------------------------- */
+.archive-table-wrap,
+.fr-table-wrap {
+  background: var(--st-surface) !important;
+  border: 1px solid var(--st-border) !important;
+  border-radius: var(--st-radius-card) !important;
+  box-shadow: var(--st-shadow-sm) !important;
+  overflow-x: auto;
+}
+.archive-table th,
+.fr-table th {
+  background: var(--st-surface-subtle) !important;
+  color: var(--st-ink-muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  padding: 10px 14px !important;
+  border-bottom: 1px solid var(--st-border) !important;
+}
+.archive-table td,
+.fr-table td {
+  padding: 11px 14px !important;
+  font-size: 13px !important;
+  color: var(--st-ink) !important;
+  border-bottom: 1px solid var(--st-border) !important;
+}
+.archive-table tbody tr:hover,
+.fr-table tbody tr:hover {
+  background: var(--st-surface-subtle) !important;
+}
+
+/* Filter chips */
+.archive-chip {
+  border-radius: var(--st-radius-control) !important;
+  border: 1px solid var(--st-border) !important;
+  background: var(--st-surface) !important;
+  color: var(--st-ink-body) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  padding: 6px 11px !important;
+  box-shadow: var(--st-shadow-xs) !important;
+}
+.archive-chip.active {
+  background: var(--st-accent) !important;
+  border-color: var(--st-accent) !important;
+  color: #FFFFFF !important;
+}
+
+/* --- AuthScreen (Minimal Stripe Login) ----------------------------------- */
+.auth-screen {
+  background: var(--st-canvas) !important;
+}
+.auth-split {
+  border-radius: var(--st-radius-lg) !important;
+  border: 1px solid var(--st-border) !important;
+  box-shadow: var(--st-shadow-md) !important;
+  background: var(--st-surface) !important;
+}
+.auth-split__brand-panel {
+  background: var(--st-surface-subtle) !important;
+  border-inline-end: 1px solid var(--st-border) !important;
+}
+.auth-title {
+  color: var(--st-ink) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em;
+}
+.auth-subtitle {
+  color: var(--st-ink-muted) !important;
+}
+
+/* --- QuestionCard (Clean Field Instrument) ------------------------------- */
+.answer-btn {
+  border-radius: var(--st-radius-card) !important;
+  border: 1px solid var(--st-border) !important;
+  background: var(--st-surface) !important;
+  min-height: 60px !important;
+  box-shadow: var(--st-shadow-xs) !important;
+  transition: border-color 140ms ease, background 140ms ease, transform 120ms ease !important;
+}
+.answer-btn:hover {
+  border-color: var(--st-border-strong) !important;
+  background: var(--st-surface-subtle) !important;
+  transform: translateY(-1px);
+}
+.answer-btn.selected-clean {
+  border: 1.5px solid #1F8A60 !important;
+  background: #EFFAF4 !important;
+}
+.answer-btn.selected-friction {
+  border: 1.5px solid #DC4A3D !important;
+  background: #FEF2F2 !important;
+}
+.answer-btn.selected-na {
+  border: 1.5px solid #64748B !important;
+  background: var(--st-surface-subtle) !important;
+}
+[data-theme='dark'] .answer-btn.selected-clean {
+  background: rgba(31, 138, 96, 0.16) !important;
+}
+[data-theme='dark'] .answer-btn.selected-friction {
+  background: rgba(220, 74, 61, 0.16) !important;
+}
+
+/* --- Mobile Bottom Tab Bar ----------------------------------------------- */
+.mobile-bottom-tab-bar {
+  background: var(--st-surface) !important;
+  border-top: 1px solid var(--st-border) !important;
+  box-shadow: 0 -2px 10px rgba(10, 37, 64, 0.04) !important;
+}
+.mobile-tab-btn .mobile-tab-icon-wrap {
+  background: transparent !important;
+  color: var(--st-ink-muted) !important;
+}
+.mobile-tab-btn.active .mobile-tab-icon-wrap,
+.mobile-tab-btn.active .mobile-tab-label {
+  color: var(--st-accent) !important;
+}
+
+@media (max-width: 768px) {
+  .home {
+    padding: 18px 16px 88px !important;
+  }
+  .home-kpi__value {
+    font-size: 25px !important;
+  }
+}
