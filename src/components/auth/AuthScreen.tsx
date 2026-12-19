@@ -71,7 +71,7 @@ export const AuthFrame: React.FC<{
               </div>
             </div>
           </div>
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>
+          <span style={{ fontSize: 12, color: 'var(--rd-muted, #667085)' }}>
             Retail Solutions · Friction &amp; Reward Analysis
           </span>
         </aside>
