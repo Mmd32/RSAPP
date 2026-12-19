@@ -28,8 +28,8 @@
   --fs-display: 28px; /* page titles, hero */
   --fs-metric: 34px;  /* the one number a card exists to show */
 
-  --lh-tight: 1.35;   /* headings */
-  --lh-body: 1.7;     /* Persian body copy needs room */
+  --lh-tight: 1.38;   /* headings */
+  --lh-body: 1.85;    /* Persian body copy needs generous breathing room */
 
   --fw-regular: 400;
   --fw-medium: 500;
@@ -60,10 +60,12 @@
   --bw-emphasis: 2px;
 
   /* --- Motion -----------------------------------------------------------
-     Two durations. Anything slower reads as lag on a phone. */
-  --t-fast: 120ms;
-  --t-base: 200ms;
-  --ease: cubic-bezier(0.2, 0, 0.2, 1);
+     Smooth GPU-composited motion ramp with crisp spring-like deceleration. */
+  --t-fast: 140ms;
+  --t-base: 240ms;
+  --t-slow: 380ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   /* --- Friction scale ---------------------------------------------------
      The product measures one thing, so that thing gets its own ramp and is

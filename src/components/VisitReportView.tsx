@@ -1,5 +1,6 @@
 import { faDate, faDigits, faPercent, groupLabel, stageLabel } from '../utils/format';
 import { nameKey, computeStoreFrictionRate } from '../engine/frModel';
+import { showToast } from './ui/Toast';
 
 const ANSWER_FA: Record<string, string> = {
   NO_FRICTION: 'مناسب',
@@ -167,7 +168,7 @@ export const VisitReportView: React.FC<VisitReportViewProps> = ({
       await downloadStoreDeck(visit);
     } catch (err) {
       console.error('PowerPoint export failed:', err);
-      alert('ساخت پاورپوینت انجام نشد. دوباره تلاش کنید.');
+      showToast('ساخت پاورپوینت انجام نشد. دوباره تلاش کنید.', 'error');
     } finally {
       setIsExportingPptx(false);
     }
@@ -240,7 +241,7 @@ export const VisitReportView: React.FC<VisitReportViewProps> = ({
       await downloadVisitWorkbook(visit);
     } catch (err) {
       console.error('Excel export failed:', err);
-      alert('ساخت فایل اکسل انجام نشد. دوباره تلاش کنید.');
+      showToast('ساخت فایل اکسل انجام نشد. دوباره تلاش کنید.', 'error');
     } finally {
       setIsExportingXlsx(false);
     }

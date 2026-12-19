@@ -22,7 +22,7 @@ import {
   AlertTriangle,
   RotateCcw,
   ChevronLeft,
-  User,
+  CalendarDays,
 } from 'lucide-react';
 import { VisitSession, UserRole } from '../../types';
 import { ROLE_LABEL, Role } from '../../auth/roles';
@@ -194,8 +194,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             )}
           </div>
           <div className="home-greeting-row">
-            <span className="ic-badge is-lg home-greeting-icon" data-tone="blue" aria-hidden="true">
-              <User size={22} />
+            <span className="home-avatar-badge" aria-hidden="true">
+              {firstName ? firstName.trim().slice(0, 1) : 'RS'}
             </span>
             <h1 className="home-title">
               {firstName ? `سلام، ${firstName}` : 'میز کار ارزیابی تجربه مشتری'}
@@ -211,7 +211,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="home-head__side">
           <div className="home-date-pill">
             <span className="ic-inline" data-tone="sky">
-              <Clock size={14} />
+              <CalendarDays size={15} />
             </span>
             <span>{faDate(new Date())}</span>
           </div>

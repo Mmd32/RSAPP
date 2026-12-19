@@ -82,7 +82,12 @@ export const BrandManager: React.FC<Props> = ({ brands, stores, visits, canManag
     <div className="page brand-page">
       <header className="business-header">
         <div>
-          <h2 className="section-title"><Briefcase size={22} /> مدیریت برندها و شعب</h2>
+          <h2 className="section-title">
+            <span className="ic-badge" data-tone="sky">
+              <Briefcase size={18} />
+            </span>
+            مدیریت برندها و شعب
+          </h2>
           <p className="business-sub">
             هر برند یک کسب‌وکار است و شعبه‌هایش زیر آن می‌آیند. گزارش کل کسب‌وکار همهٔ شعبه‌های یک برند را با هم مقایسه می‌کند. نام برند یا شعبه را عوض کنید یا دو برند را ادغام کنید؛
             بازدیدهای قبلی خودکار به برند و شعبهٔ درست می‌پیوندند.
@@ -108,6 +113,7 @@ export const BrandManager: React.FC<Props> = ({ brands, stores, visits, canManag
               <header className="brand-card__head">
                 <button type="button" className="brand-card__toggle" onClick={() => toggle(brand.id)} aria-expanded={isOpen}>
                   {isOpen ? <ChevronDown size={18} /> : <ChevronLeft size={18} />}
+                  <span className="brand-monogram" aria-hidden="true">{brand.name.trim().slice(0, 1)}</span>
                   <span className="brand-card__name">{brand.name}</span>
                 </button>
                 {!brand.isActive && <span className="ie-chip ie-chip--off">غیرفعال</span>}

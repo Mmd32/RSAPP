@@ -16,7 +16,7 @@ import {
   Zap,
   Trash2,
 } from 'lucide-react';
-import { groupLabel } from '../utils/format';
+import { faDigits, groupLabel } from '../utils/format';
 import { PHOTOS_REQUIRED } from '../config/policy';
 
 interface QuestionCardProps {
@@ -108,7 +108,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             {groupLabel(indicator.group)} · {indicator.subject}
           </span>
           <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            پرسش <span className="ltr-num" style={{ fontWeight: 800, color: 'var(--theme-text-primary)' }}>{currentIndex + 1}</span> از <span className="ltr-num">{totalCount}</span>
+            پرسش <span style={{ fontWeight: 800, color: 'var(--theme-text-primary)' }}>{faDigits(currentIndex + 1)}</span> از <span>{faDigits(totalCount)}</span>
           </span>
         </div>
 
@@ -148,9 +148,15 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         </div>
       )}
 
+      {/* Thin Animated Progress Strip */}
+      <div className="qcard-progress" aria-hidden="true">
+        <span style={{ width: `${totalCount ? Math.round(((currentIndex + 1) / totalCount) * 100) : 0}%` }} />
+      </div>
+
       {/* Main Focus Question Card */}
       <div
-        className="glass-panel"
+        key={indicator.id}
+        className="glass-panel qcard-enter"
         style={{
           padding: 20,
           border: currentState === 'NO_FRICTION'

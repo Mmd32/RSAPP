@@ -25,6 +25,7 @@ import { ComparisonEngine } from './engine/comparisonEngine';
 import { getVisitScore } from './engine/scoringEngine';
 import { FilterEmptyState } from './components/FilterEmptyState';
 import { UserManagement } from './components/UserManagement';
+import { ToastHost } from './components/ui/Toast';
 import { ChangePasswordScreen } from './components/auth/AuthScreen';
 import { useAuth } from './auth/AuthContext';
 import { capabilities } from './auth/roles';
@@ -2272,6 +2273,7 @@ export const App: React.FC = () => {
           canActions={can.actions}
         />
       </div>
+      <ToastHost />
     </div>
   );
 };

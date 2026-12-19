@@ -70,11 +70,35 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
 }) => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<VisitStatus | 'ALL'>('ALL');
+  const [brandFilter, setBrandFilter] = useState<string>('ALL');
+
+  const brandOptions = useMemo(() => {
+    const names = new Set<string>();
+    visits.forEach((v) => {
+      if (v.brandName?.trim()) names.add(v.brandName.trim());
+    });
+    return [...names].sort((a, b) => a.localeCompare(b, 'fa'));
+  }, [visits]);
+
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = {
+      ALL: visits.length,
+      IN_PROGRESS: 0,
+      SUBMITTED: 0,
+      APPROVED: 0,
+      REVISION_REQUESTED: 0,
+    };
+    visits.forEach((v) => {
+      counts[v.status] = (counts[v.status] || 0) + 1;
+    });
+    return counts;
+  }, [visits]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return visits.filter((v) => {
       if (statusFilter !== 'ALL' && v.status !== statusFilter) return false;
+      if (brandFilter !== 'ALL' && (v.brandName?.trim() || '') !== brandFilter) return false;
       if (!q) return true;
       return (
         v.brandName?.toLowerCase().includes(q) ||
@@ -83,7 +107,7 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
         v.auditorName?.toLowerCase().includes(q)
       );
     });
-  }, [visits, search, statusFilter]);
+  }, [visits, search, statusFilter, brandFilter]);
 
   return (
     <div className="visit-archive">
@@ -97,7 +121,7 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
           </h2>
           <p className="archive-subtitle">
             {visits.length > 0
-              ? `${visits.length} پرسشنامه ذخیره‌شده روی سرور`
+              ? `${faDigits(visits.length)} پرسشنامه ذخیره‌شده روی سرور`
               : 'هنوز پرسشنامه‌ای روی سرور ذخیره نشده است'}
           </p>
         </div>
@@ -130,6 +154,19 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
             placeholder="جستجو بر اساس برند، شعبه، کد بازدید یا ارزیاب…"
           />
         </div>
+        {brandOptions.length > 1 && (
+          <select
+            className="archive-brand-select"
+            value={brandFilter}
+            onChange={(e) => setBrandFilter(e.target.value)}
+            aria-label="فیلتر بر اساس برند"
+          >
+            <option value="ALL">همه برندها ({faDigits(brandOptions.length)})</option>
+            {brandOptions.map((b) => (
+              <option key={b} value={b}>{b}</option>
+            ))}
+          </select>
+        )}
         <div className="archive-filters">
           {(['ALL', 'IN_PROGRESS', 'SUBMITTED', 'APPROVED', 'REVISION_REQUESTED'] as const).map(
             (status) => (
@@ -140,6 +177,7 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
                 onClick={() => setStatusFilter(status)}
               >
                 {status === 'ALL' ? 'همه' : STATUS_LABELS[status]}
+                <span className="archive-chip-count">{faDigits(statusCounts[status] || 0)}</span>
               </button>
             )
           )}

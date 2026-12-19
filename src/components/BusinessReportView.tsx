@@ -6,6 +6,7 @@ import { computeBrandFrictionRates, computeFrictionRate, computeStoreFrictionRat
 import { BusinessDetail } from './BusinessDetail';
 import { BranchSection, TopTopicsByCountSection, TopTopicsSection, ZoneSection, ZONE_ORDER, faRate } from './FrictionRateReport';
 import { faDigits, groupLabel } from '../utils/format';
+import { showToast } from './ui/Toast';
 
 /*
  * Total Business: one brand, all its branches. Each branch contributes its
@@ -83,7 +84,10 @@ export const BusinessReportView: React.FC<BusinessReportViewProps> = ({ visits, 
       <header className="business-header">
         <div>
           <h2 className="section-title">
-            <Building2 size={22} /> گزارش کل کسب‌وکار
+            <span className="ic-badge" data-tone="blue">
+              <Building2 size={18} />
+            </span>
+            گزارش کل کسب‌وکار
           </h2>
           <p className="business-sub">
             همه‌ی شعب یک برند در یک گزارش: نرخ اصطکاک پنج منطقه، ۱۰ اصطکاک اصلی (کل و هر منطقه) و مقایسه‌ی شعب. از هر
@@ -101,16 +105,17 @@ export const BusinessReportView: React.FC<BusinessReportViewProps> = ({ visits, 
                 const { buildBusinessDeck, saveDeck } = await import('../services/pptxReport');
                 const deck = await buildBusinessDeck(names, pickedVisits);
                 if (!deck) {
-                  alert('برای این کسب‌وکار پرسشنامه‌ی ارسال‌شده یا تأییدشده‌ای نیست.');
+                  showToast('برای این کسب‌وکار پرسشنامه‌ی ارسال‌شده یا تأییدشده‌ای نیست.', 'info');
                 } else {
                   setDeckLink((old) => {
                     if (old) URL.revokeObjectURL(old.url);
                     return { url: saveDeck(deck), name: deck.fileName };
                   });
+                  showToast('گزارش پاورپوینت با موفقیت ساخته و دانلود شد.', 'success');
                 }
               } catch (err) {
                 console.error('PowerPoint export failed:', err);
-                alert('ساخت پاورپوینت انجام نشد. دوباره تلاش کنید.');
+                showToast('ساخت پاورپوینت انجام نشد. دوباره تلاش کنید.', 'error');
               } finally {
                 setExporting(false);
               }

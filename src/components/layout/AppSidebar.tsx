@@ -27,6 +27,7 @@ import {
 import { RetailSolutionsLogo } from '../brand/RetailSolutionsLogo';
 import { VisitSession, UserRole } from '../../types';
 import { ROLE_LABEL, Role, Capabilities } from '../../auth/roles';
+import { faDigits } from '../../utils/format';
 
 export type ViewMode =
   | 'LANDING'
@@ -164,8 +165,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               <span className="session-brand-title">
                 {activeSession.brandName} • {activeSession.branchName}
               </span>
-              <span className="session-progress-text ltr-num">
-                {answeredCount}/{totalCount} شاخص پاسخ‌داده
+              <span className="session-progress-text">
+                {faDigits(answeredCount)} از {faDigits(totalCount)} شاخص پاسخ‌داده
               </span>
             </div>
           </div>

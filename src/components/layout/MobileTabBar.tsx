@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { ViewMode } from './AppSidebar';
 import { VisitSession } from '../../types';
+import { faDigits } from '../../utils/format';
 
 interface MobileTabBarProps {
   viewMode: ViewMode;
@@ -81,8 +82,8 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
         <div className="mobile-tab-icon-wrap" data-tone="sky">
           <ClipboardCheck size={19} />
           {activeSession && (
-            <span className="mobile-tab-badge ltr-num">
-              {answeredCount}/{totalCount}
+            <span className="mobile-tab-badge">
+              ٪{faDigits(totalCount ? Math.round((answeredCount / totalCount) * 100) : 0)}
             </span>
           )}
         </div>
@@ -114,7 +115,7 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
       >
         <div className="mobile-tab-icon-wrap" data-tone="rose">
           <Target size={19} />
-          {actionsCount > 0 && <span className="mobile-tab-badge ltr-num">{actionsCount}</span>}
+          {actionsCount > 0 && <span className="mobile-tab-badge">{faDigits(actionsCount)}</span>}
         </div>
         <span className="mobile-tab-label">اقدامات</span>
       </button>

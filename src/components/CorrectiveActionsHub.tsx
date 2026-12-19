@@ -219,7 +219,10 @@ export const CorrectiveActionsHub: React.FC<CorrectiveActionsHubProps> = ({
         }}
       >
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span className="ic-badge" data-tone="rose" aria-hidden="true">
+              <ShieldAlert size={18} />
+            </span>
             <h1 style={{ fontSize: 24, fontWeight: 800, color: 'var(--theme-text-primary)' }}>
               اقدامات اصلاحی
             </h1>
@@ -234,7 +237,7 @@ export const CorrectiveActionsHub: React.FC<CorrectiveActionsHubProps> = ({
                 border: '1px solid var(--theme-card-border)',
               }}
             >
-              {actions.length} اقدام
+              {faDigits(actions.length)} اقدام
             </span>
           </div>
           <p style={{ fontSize: 13, color: 'var(--theme-text-secondary)', marginTop: 4 }}>

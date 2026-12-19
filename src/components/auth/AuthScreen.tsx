@@ -1,25 +1,38 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, KeyRound, Loader2, LogIn, ShieldCheck, WifiOff } from 'lucide-react';
 import { RetailSolutionsLogo } from '../brand/RetailSolutionsLogo';
 import { AuthService, AuthUser } from '../../services/authService';
 
-const isDarkTheme = () =>
-  typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark';
+function useIsDarkTheme(): boolean {
+  const [dark, setDark] = useState(
+    () => typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark',
+  );
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+    const obs = new MutationObserver(() => {
+      setDark(document.documentElement.getAttribute('data-theme') === 'dark');
+    });
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => obs.disconnect();
+  }, []);
+  return dark;
+}
 
-/** Shared frame: brand, title and a single card, centred on any screen size. */
+/** Shared frame: split architectural panel on desktop when full-screen, centered card when embedded. */
 export const AuthFrame: React.FC<{
   title: string;
   subtitle?: string;
   children: React.ReactNode;
   /** Inside the app shell rather than full-screen. */
   embedded?: boolean;
-}> = ({ title, subtitle, children, embedded }) => (
-  <div className={`auth-screen${embedded ? ' is-embedded' : ''}`}>
+}> = ({ title, subtitle, children, embedded }) => {
+  const isDark = useIsDarkTheme();
+  const card = (
     <div className="auth-card card-rs">
       <div className="auth-brand">
         <RetailSolutionsLogo
-          variant={isDarkTheme() ? 'dark' : 'light'}
-          colorScheme={isDarkTheme() ? 'dark' : 'light'}
+          variant={isDark ? 'dark' : 'light'}
+          colorScheme={isDark ? 'dark' : 'light'}
           size="md"
           showSubbrand
         />
@@ -28,9 +41,46 @@ export const AuthFrame: React.FC<{
       {subtitle && <p className="auth-subtitle">{subtitle}</p>}
       {children}
     </div>
-    {!embedded && <p className="auth-footnote">Retail Solutions — سامانه ارزیابی تجربه مشتری</p>}
-  </div>
-);
+  );
+
+  if (embedded) {
+    return <div className="auth-screen is-embedded">{card}</div>;
+  }
+
+  return (
+    <div className="auth-screen">
+      <div className="auth-split">
+        <aside className="auth-split__brand-panel" aria-hidden="true">
+          <div>
+            <h2 className="auth-split__headline">سامانه ارزیابی تجربه مشتری</h2>
+            <p className="auth-split__desc">
+              پایش دقیق نرخ اصطکاک در شعب، کنترل کیفیت پرسشنامه‌های میدانی و تولید خودکار گزارش‌های مدیریتی پاورپوینت.
+            </p>
+            <div className="auth-split__pillars">
+              <div className="auth-split__pillar">
+                <span className="auth-split__dot" />
+                <span>ثبت میدانی سریع روی موبایل و دسکتاپ</span>
+              </div>
+              <div className="auth-split__pillar">
+                <span className="auth-split__dot" />
+                <span>تحلیل پنج‌ناحیه‌ای و مقایسه شعب برندها</span>
+              </div>
+              <div className="auth-split__pillar">
+                <span className="auth-split__dot" />
+                <span>خروجی مستقیم پاورپوینت با استاندارد Retail Solutions</span>
+              </div>
+            </div>
+          </div>
+          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>
+            Retail Solutions · Friction &amp; Reward Analysis
+          </span>
+        </aside>
+        {card}
+      </div>
+      <p className="auth-footnote">Retail Solutions — سامانه ارزیابی تجربه مشتری</p>
+    </div>
+  );
+};
 
 export const Field: React.FC<{
   label: string;
