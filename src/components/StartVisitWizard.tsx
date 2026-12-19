@@ -432,31 +432,29 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
   return (
     <div className="wizard-shell" style={{ maxWidth: 680, margin: '16px auto', padding: '0 12px 64px' }}>
       {/* Wizard Progress Header */}
-      <div className="glass-panel" style={{ padding: '14px 18px', marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--rs-color-brand-cyan)' }}>
+      <div className="glass-panel wizard-progress-card">
+        <div className="wizard-progress-top">
+          <span className="wizard-progress-label">
             مرحله {faDigits(shownStep)} از {faDigits(totalSteps)}: {stepTitles[step - 1]}
           </span>
-          <span className="ltr-num" style={{ fontSize: 12, color: 'var(--theme-text-muted)', fontWeight: 700 }}>
-            {Math.round((shownStep / totalSteps) * 100)}%
+          <span className="wizard-progress-pct">
+            ٪{faDigits(Math.round((shownStep / totalSteps) * 100))}
           </span>
         </div>
         <div className="progress-bar-bg" style={{ height: 6 }}>
           <div className="progress-bar-fill" style={{ width: `${(shownStep / totalSteps) * 100}%` }} />
         </div>
+        <div className="wizard-stepper-dots" aria-hidden="true">
+          {Array.from({ length: totalSteps }, (_, idx) => {
+            const num = idx + 1;
+            const cls = num < shownStep ? 'is-done' : num === shownStep ? 'is-active' : '';
+            return <span key={num} className={`wizard-step-dot ${cls}`} />;
+          })}
+        </div>
       </div>
 
       {/* Main Step Card */}
-      <div
-        className="glass-panel"
-        style={{
-          padding: 20,
-          minHeight: 380,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-        }}
-      >
+      <div key={step} className="glass-panel wizard-step-card">
         <div>
           {/* ================================================================ */}
           {/* STEP 1: STORE DIRECTORY / ASSESSMENT TYPE SELECTION */}

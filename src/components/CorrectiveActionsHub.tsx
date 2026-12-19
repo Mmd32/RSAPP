@@ -208,39 +208,20 @@ export const CorrectiveActionsHub: React.FC<CorrectiveActionsHubProps> = ({
   return (
     <div style={{ maxWidth: 1200, margin: '0 auto', padding: '16px 12px 64px 12px' }}>
       {/* Header & Title */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: 20,
-          flexWrap: 'wrap',
-          gap: 12,
-        }}
-      >
+      <div className="actions-hub-head">
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div className="actions-hub-title-row">
             <span className="ic-badge" data-tone="rose" aria-hidden="true">
               <ShieldAlert size={18} />
             </span>
-            <h1 style={{ fontSize: 24, fontWeight: 800, color: 'var(--theme-text-primary)' }}>
+            <h1 className="actions-hub-title">
               اقدامات اصلاحی
             </h1>
-            <span
-              style={{
-                fontSize: 12,
-                fontWeight: 700,
-                background: 'var(--surface-sunken)',
-                color: 'var(--rs-color-action-primary)',
-                padding: '2px 8px',
-                borderRadius: 'var(--rs-radius-full)',
-                border: '1px solid var(--theme-card-border)',
-              }}
-            >
+            <span className="actions-hub-count">
               {faDigits(actions.length)} اقدام
             </span>
           </div>
-          <p style={{ fontSize: 13, color: 'var(--theme-text-secondary)', marginTop: 4 }}>
+          <p className="actions-hub-sub">
             مدیریت، پیگیری، بارگذاری مدارک قبل/بعد، و راستی‌آزمایی اقدامات بهبود مستمر ریتیل
           </p>
         </div>
@@ -292,29 +273,9 @@ export const CorrectiveActionsHub: React.FC<CorrectiveActionsHubProps> = ({
       </StatRow>
 
       {/* 2. Filter Toolbar (Requirement 12) */}
-      <div
-        className="card-rs"
-        style={{
-          padding: 14,
-          marginBottom: 20,
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: 10,
-          alignItems: 'center',
-          background: 'var(--theme-card-bg)',
-        }}
-      >
-        <div style={{ flex: '1 1 200px', position: 'relative' }}>
-          <Search
-            size={16}
-            style={{
-              position: 'absolute',
-              right: 10,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: 'var(--theme-text-muted)',
-            }}
-          />
+      <div className="card-rs actions-toolbar">
+        <div className="actions-search-wrap">
+          <Search size={16} className="actions-search-icon" />
           <input
             type="text"
             className="input-rs"

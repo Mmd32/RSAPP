@@ -14,6 +14,8 @@ import {
   Clock,
   CloudOff,
   Edit3,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 
 interface VisitArchiveProps {
@@ -71,6 +73,7 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<VisitStatus | 'ALL'>('ALL');
   const [brandFilter, setBrandFilter] = useState<string>('ALL');
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
 
   const brandOptions = useMemo(() => {
     const names = new Set<string>();
@@ -182,6 +185,26 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
             )
           )}
         </div>
+        <div className="archive-view-toggle" role="group" aria-label="حالت نمایش">
+          <button
+            type="button"
+            className={`archive-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
+            onClick={() => setViewMode('grid')}
+            title="نمایش کارتی"
+            aria-label="نمایش کارتی"
+          >
+            <LayoutGrid size={16} />
+          </button>
+          <button
+            type="button"
+            className={`archive-view-btn ${viewMode === 'table' ? 'active' : ''}`}
+            onClick={() => setViewMode('table')}
+            title="نمایش جدولی"
+            aria-label="نمایش جدولی"
+          >
+            <List size={16} />
+          </button>
+        </div>
       </div>
 
       {filtered.length === 0 ? (
@@ -192,6 +215,62 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
               ? 'پس از ذخیرهٔ اولین بازدید، اینجا فهرست می‌شود.'
               : 'هیچ پرسشنامه‌ای با این فیلترها پیدا نشد.'}
           </p>
+        </div>
+      ) : viewMode === 'table' ? (
+        <div className="archive-table-wrap">
+          <table className="archive-table">
+            <thead>
+              <tr>
+                <th>برند</th>
+                <th>شعبه</th>
+                <th>وضعیت</th>
+                <th>پیشرفت</th>
+                <th>اصطکاک</th>
+                <th>تاریخ</th>
+                <th>عملیات</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((visit) => {
+                const progress = visitProgress(visit);
+                const frictions = visitFrictionCount(visit);
+                const style = STATUS_STYLES[visit.status] || STATUS_STYLES.IN_PROGRESS;
+                const locked = !canViewReports && (visit.status === 'SUBMITTED' || visit.status === 'APPROVED');
+                return (
+                  <tr key={visit.id}>
+                    <td><strong>{visit.brandName || 'بدون برند'}</strong></td>
+                    <td>{visit.branchName || 'بدون شعبه'}</td>
+                    <td>
+                      <span className="archive-status" style={{ background: style.bg, color: style.fg }}>
+                        {STATUS_LABELS[visit.status] || visit.status}
+                      </span>
+                    </td>
+                    <td>{faDigits(progress.percent)}٪</td>
+                    <td>{faDigits(frictions)}</td>
+                    <td style={{ whiteSpace: 'nowrap', fontSize: 12, color: 'var(--rd-muted)' }}>
+                      {formatDate(visit.startedAt)}
+                    </td>
+                    <td>
+                      {locked ? (
+                        <span style={{ fontSize: 12, color: 'var(--rd-muted)' }}>در انتظار</span>
+                      ) : (
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <button type="button" className="archive-open" style={{ padding: '4px 10px', minHeight: 30 }} onClick={() => onOpenVisit(visit)}>
+                            {visit.status === 'IN_PROGRESS' ? 'ادامه' : 'مشاهده'}
+                          </button>
+                          {onEditVisit && (visit.status === 'SUBMITTED' || visit.status === 'APPROVED') && (
+                            <button type="button" className="archive-open" style={{ padding: '4px 8px', minHeight: 30 }} onClick={() => onEditVisit(visit)} title="ویرایش پاسخ‌ها">
+                              <Edit3 size={14} />
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       ) : (
         <div className="archive-grid">

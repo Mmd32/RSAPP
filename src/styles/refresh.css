@@ -1645,6 +1645,152 @@ svg.lucide { stroke-width: 1.75px; }
   flex-wrap: wrap;
 }
 
+/* VisitArchive Table View */
+.archive-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  background: var(--rd-surface, #ffffff);
+  border: 1px solid var(--rd-line, #E3E7ED);
+  border-radius: var(--r-md);
+  animation: rsFadeUp var(--t-base) var(--ease) both;
+}
+.archive-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.archive-table th {
+  text-align: right;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--rd-muted, #667085);
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--rd-line, #E3E7ED);
+  background: var(--rd-surface-2, #F4F6F9);
+  white-space: nowrap;
+}
+.archive-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--rd-line, #E3E7ED);
+  color: var(--rd-ink, #16213E);
+  vertical-align: middle;
+}
+.archive-table tbody tr {
+  transition: background var(--t-fast) var(--ease);
+}
+.archive-table tbody tr:hover {
+  background: var(--rd-surface-2, #F4F6F9);
+}
+.archive-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* StartVisitWizard Structured Classes & Stepper */
+.wizard-progress-card {
+  padding: 14px 18px;
+  margin-bottom: 16px;
+}
+.wizard-progress-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.wizard-progress-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--rd-signal, #00A7F2);
+}
+.wizard-progress-pct {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--rd-muted, #667085);
+}
+.wizard-stepper-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.wizard-step-dot {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--rd-line, #E3E7ED);
+  transition: background var(--t-base) var(--ease), transform var(--t-base) var(--ease);
+}
+.wizard-step-dot.is-done {
+  background: rgba(0, 167, 242, 0.45);
+}
+.wizard-step-dot.is-active {
+  background: #00A7F2;
+  transform: scaleY(1.35);
+}
+.wizard-step-card {
+  padding: 20px;
+  min-height: 380px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  animation: rsFadeUp var(--t-base) var(--ease) both;
+}
+
+/* CorrectiveActionsHub Structured Classes */
+.actions-hub-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.actions-hub-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.actions-hub-title {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--theme-text-primary);
+  margin: 0;
+}
+.actions-hub-count {
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--surface-sunken);
+  color: var(--rs-color-action-primary);
+  padding: 2px 10px;
+  border-radius: var(--rs-radius-full);
+  border: 1px solid var(--theme-card-border);
+}
+.actions-hub-sub {
+  font-size: 13px;
+  color: var(--theme-text-secondary);
+  margin-top: 6px;
+}
+.actions-toolbar {
+  padding: 14px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  background: var(--theme-card-bg);
+}
+.actions-search-wrap {
+  flex: 1 1 200px;
+  position: relative;
+}
+.actions-search-icon {
+  position: absolute;
+  inset-inline-start: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--theme-text-muted);
+  pointer-events: none;
+}
+
 /* Reduced motion accessibility */
 @media (prefers-reduced-motion: reduce) {
   .home > *,
@@ -1655,7 +1801,9 @@ svg.lucide { stroke-width: 1.75px; }
   .auth-split,
   .rs-toast,
   .rs-skeleton,
-  .session-pill-indicator {
+  .session-pill-indicator,
+  .archive-table-wrap,
+  .wizard-step-card {
     animation: none !important;
     transition: none !important;
   }
