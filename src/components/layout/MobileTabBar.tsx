@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Home,
+  LayoutDashboard,
   PlusCircle,
   ClipboardCheck,
   BarChart3,
@@ -43,17 +43,17 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
 
   return (
     <nav className="mobile-bottom-tab-bar" aria-label="ناوبری سریع موبایل">
-      {/* 1. HOME / LANDING */}
+      {/* 1. OVERVIEW */}
       <button
         type="button"
         className={`mobile-tab-btn ${viewMode === 'LANDING' ? 'active' : ''}`}
         onClick={() => onSelectViewMode('LANDING')}
-        aria-label="صفحه اصلی"
+        aria-label="نمای کلی"
       >
         <div className="mobile-tab-icon-wrap" data-tone="blue">
-          <Home size={19} />
+          <LayoutDashboard size={19} />
         </div>
-        <span className="mobile-tab-label">خانه</span>
+        <span className="mobile-tab-label">نمای کلی</span>
       </button>
 
       {canFieldWork ? (

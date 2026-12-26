@@ -22,7 +22,6 @@ import {
   AlertTriangle,
   RotateCcw,
   ChevronLeft,
-  CalendarDays,
 } from 'lucide-react';
 import { VisitSession, UserRole } from '../../types';
 import { ROLE_LABEL, Role } from '../../auth/roles';
@@ -209,12 +208,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
 
         <div className="home-head__side">
-          <div className="home-date-pill">
-            <span className="ic-inline" data-tone="sky">
-              <CalendarDays size={15} />
-            </span>
-            <span>{faDate(new Date())}</span>
-          </div>
           <div className="home-actions">
             {canOpenReports && onOpenBusiness && (
               <button type="button" className="btn-secondary home-cta-secondary" onClick={onOpenBusiness}>
@@ -395,302 +388,299 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       )}
 
-      {/* 4. Asymmetric 2-Column Executive Workspace */}
-      <div className={`home-workspace ${!canOpenReports ? 'is-single' : ''}`}>
-        {canOpenReports && (
-          <div className="home-col-main">
-            {/* 4A. 5-Zone Friction Distribution */}
-            <section className="home-panel" aria-labelledby="home-zones-heading">
-              <div className="home-panel__head">
-                <div className="home-panel__title-wrap">
-                  <span className="ic-badge" data-tone="blue">
-                    <Store size={16} />
-                  </span>
-                  <div>
-                    <h2 id="home-zones-heading" className="home-panel__title">
-                      توزیع اصطکاک در ۵ ناحیهٔ فروشگاه
-                    </h2>
-                    <p className="home-panel__sub">بر اساس آخرین بازدید نهایی هر شعبه</p>
-                  </div>
-                </div>
-                {onOpenBusiness && stats.overall.total.indicators > 0 && (
-                  <button type="button" className="home-link" onClick={onOpenBusiness}>
-                    <span>تحلیل کامل برندها</span>
-                    <ChevronLeft size={14} />
-                  </button>
-                )}
-              </div>
-
-              {stats.overall.total.indicators > 0 ? (
-                <div className="zone-breakdown">
-                  {ZONE_KEYS.map((zk) => {
-                    const meta = ZONE_META[zk];
-                    const row = stats.zoneByGroup.get(zk);
-                    const rate = row?.rate || 0;
-                    const fr = row?.frictions || 0;
-                    const assessable = row ? row.indicators - row.notApplicable : 0;
-                    const ZIcon = meta.Icon;
-                    return (
-                      <div key={zk} className="zone-row">
-                        <div className="zone-row__lead">
-                          <span className="ic-badge is-sm" data-tone={meta.tone}>
-                            <ZIcon size={15} />
-                          </span>
-                          <div className="zone-row__names">
-                            <span className="zone-row__fa">{groupLabel(zk)}</span>
-                            <span className="zone-row__en">{meta.en}</span>
-                          </div>
-                        </div>
-
-                        <div className="zone-row__meter">
-                          <div className="zone-row__bar" aria-hidden="true">
-                            <span data-tone={meta.tone} style={{ width: `${Math.min(100, Math.round(rate * 100))}%` }} />
-                          </div>
-                          <span className="zone-row__counts">
-                            {faDigits(fr)} اصطکاک از {faDigits(assessable)} شاخص
-                          </span>
-                        </div>
-
-                        <span className="zone-row__rate ltr-num">{faRate(rate)}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="home-empty">
-                  هنوز پرسشنامهٔ نهایی ثبت نشده است. پس از ارسال اولین بازدید، تحلیل ۵ ناحیهٔ فروشگاه فعال می‌شود.
-                </p>
-              )}
-
-              {stats.topTopics.length > 0 && (
-                <div className="home-top-topics">
-                  <span className="home-top-topics__label">پرتکرارترین موضوعات اصطکاک:</span>
-                  <div className="home-top-topics__chips">
-                    {stats.topTopics.map((t) => (
-                      <span key={`${t.group}-${t.subject}`} className="topic-pill">
-                        <span>{t.subject}</span>
-                        <strong>{faDigits(t.frictions)}</strong>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </section>
-
-            {/* 4B. High-Density Branch Ranking Ledger */}
-            <section className="home-panel" aria-labelledby="home-ledger">
-              <div className="home-panel__head">
-                <div className="home-panel__title-wrap">
-                  <span className="ic-badge" data-tone="rose">
-                    <AlertTriangle size={16} />
-                  </span>
-                  <div>
-                    <h2 id="home-ledger" className="home-panel__title">
-                      شعب دارای بیشترین نرخ اصطکاک
-                    </h2>
-                    <p className="home-panel__sub">رتبه‌بندی شعب بر حسب نسبت اصطکاک به شاخص‌های قابل ارزیابی</p>
-                  </div>
-                </div>
-                {onOpenBusiness && stats.branches.length > 0 && (
-                  <button type="button" className="home-link" onClick={onOpenBusiness}>
-                    <span>همهٔ شعب</span>
-                    <ChevronLeft size={14} />
-                  </button>
-                )}
-              </div>
-
-              {stats.branches.length ? (
-                <div className="ledger-table-wrap">
-                  <table className="ledger-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">#</th>
-                        <th scope="col">شعبه و برند</th>
-                        <th scope="col">اصطکاک</th>
-                        <th scope="col">نسبت</th>
-                        <th scope="col">نرخ اصطکاک</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {stats.branches.map((b, idx) => (
-                        <tr
-                          key={`${b.brandName}-${b.key}`}
-                          className={b.visit && onOpenVisit ? 'is-clickable' : ''}
-                          onClick={() => b.visit && onOpenVisit?.(b.visit)}
-                        >
-                          <td className="ledger-rank">{faDigits(idx + 1)}</td>
-                          <td>
-                            <div className="ledger-branch">
-                              <strong>{b.branchName}</strong>
-                              <small>{b.brandName}</small>
-                            </div>
-                          </td>
-                          <td className="ledger-count">
-                            {faDigits(b.frictions)} <small>/ {faDigits(b.indicators - b.notApplicable)}</small>
-                          </td>
-                          <td className="ledger-bar-cell" aria-hidden="true">
-                            <span className="ledger__bar">
-                              <span style={{ width: `${Math.min(100, b.rate * 100)}%` }} />
-                            </span>
-                          </td>
-                          <td className="ledger__rate ltr-num">{faRate(b.rate)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <p className="home-empty">
-                  هنوز پرسشنامهٔ ارسال‌شده‌ای نیست. بعد از ثبت اولین بازدید، رتبه‌بندی شعب اینجا نمایش داده می‌شود.
-                </p>
-              )}
-            </section>
+      {/* 4. Quick Access Strip (promoted to top for immediate action) */}
+      {canOpenReports && (
+        <section className="home-panel home-quick-strip" aria-label="دسترسی سریع">
+          <div className="home-panel__head">
+            <h2 className="home-panel__title">دسترسی سریع</h2>
           </div>
-        )}
+          <div className="home-quick-row">
+            {onOpenBusiness && (
+              <button type="button" className="quick-tile" onClick={onOpenBusiness}>
+                <span className="ic-badge" data-tone="blue">
+                  <Building2 size={18} />
+                </span>
+                <span className="quick-tile__title">گزارش کسب‌وکار</span>
+                <span className="quick-tile__sub">خروجی پاورپوینت و مقایسهٔ شعب</span>
+              </button>
+            )}
+            <button type="button" className="quick-tile" onClick={onOpenReport}>
+              <span className="ic-badge" data-tone="indigo">
+                <BarChart3 size={18} />
+              </span>
+              <span className="quick-tile__title">گزارش فروشگاه ۳۶۰</span>
+              <span className="quick-tile__sub">نمودار عنکبوتی و خروجی اکسل</span>
+            </button>
+            {onOpenArchive && (
+              <button type="button" className="quick-tile" onClick={onOpenArchive}>
+                <span className="ic-badge" data-tone="violet">
+                  <Archive size={18} />
+                </span>
+                <span className="quick-tile__title">بایگانی و ویرایش</span>
+                <span className="quick-tile__sub">بازگشایی و اصلاح پرسشنامه‌ها</span>
+              </button>
+            )}
+            {onOpenBrands ? (
+              <button type="button" className="quick-tile" onClick={onOpenBrands}>
+                <span className="ic-badge" data-tone="sky">
+                  <Briefcase size={18} />
+                </span>
+                <span className="quick-tile__title">مدیریت برندها</span>
+                <span className="quick-tile__sub">تجمیع نام برندها و شعب</span>
+              </button>
+            ) : onOpenCatalog ? (
+              <button type="button" className="quick-tile" onClick={onOpenCatalog}>
+                <span className="ic-badge" data-tone="amber">
+                  <Database size={18} />
+                </span>
+                <span className="quick-tile__title">بانک شاخص‌ها</span>
+                <span className="quick-tile__sub">مدیریت سوالات چک‌لیست</span>
+              </button>
+            ) : null}
+          </div>
+        </section>
+      )}
 
-        {/* Right/Secondary Rail: Quick Command Tiles + Recent Questionnaires */}
-        <div className="home-col-side">
-          {canOpenReports && (
-            <section className="home-panel" aria-label="دسترسی سریع">
-              <div className="home-panel__head">
-                <h2 className="home-panel__title">دسترسی سریع</h2>
-              </div>
-              <div className="home-quick-grid">
-                {onOpenBusiness && (
-                  <button type="button" className="quick-tile" onClick={onOpenBusiness}>
-                    <span className="ic-badge" data-tone="blue">
-                      <Building2 size={18} />
-                    </span>
-                    <span className="quick-tile__title">گزارش کسب‌وکار</span>
-                    <span className="quick-tile__sub">خروجی پاورپوینت و مقایسهٔ شعب</span>
-                  </button>
-                )}
-                <button type="button" className="quick-tile" onClick={onOpenReport}>
-                  <span className="ic-badge" data-tone="indigo">
-                    <BarChart3 size={18} />
-                  </span>
-                  <span className="quick-tile__title">گزارش فروشگاه ۳۶۰</span>
-                  <span className="quick-tile__sub">نمودار عنکبوتی و خروجی اکسل</span>
-                </button>
-                {onOpenArchive && (
-                  <button type="button" className="quick-tile" onClick={onOpenArchive}>
-                    <span className="ic-badge" data-tone="violet">
-                      <Archive size={18} />
-                    </span>
-                    <span className="quick-tile__title">بایگانی و ویرایش</span>
-                    <span className="quick-tile__sub">بازگشایی و اصلاح پرسشنامه‌ها</span>
-                  </button>
-                )}
-                {onOpenBrands ? (
-                  <button type="button" className="quick-tile" onClick={onOpenBrands}>
-                    <span className="ic-badge" data-tone="sky">
-                      <Briefcase size={18} />
-                    </span>
-                    <span className="quick-tile__title">مدیریت برندها</span>
-                    <span className="quick-tile__sub">تجمیع نام برندها و شعب</span>
-                  </button>
-                ) : onOpenCatalog ? (
-                  <button type="button" className="quick-tile" onClick={onOpenCatalog}>
-                    <span className="ic-badge" data-tone="amber">
-                      <Database size={18} />
-                    </span>
-                    <span className="quick-tile__title">بانک شاخص‌ها</span>
-                    <span className="quick-tile__sub">مدیریت سوالات چک‌لیست</span>
-                  </button>
-                ) : null}
-              </div>
-            </section>
+      {/* 5. Primary Workspace: Recent Questionnaires + Branch Ranking first */}
+      <section className="home-panel" aria-labelledby="home-recent" style={{ marginBottom: 18 }}>
+        <div className="home-panel__head">
+          <div className="home-panel__title-wrap">
+            <span className="ic-badge" data-tone="violet">
+              <Archive size={16} />
+            </span>
+            <div>
+              <h2 id="home-recent" className="home-panel__title">
+                {canOpenReports ? 'آخرین پرسشنامه‌ها' : 'پرسشنامه‌های من'}
+              </h2>
+              <p className="home-panel__sub">کلیک برای مشاهده یا ادامهٔ تکمیل</p>
+            </div>
+          </div>
+          {onOpenArchive && visits.length > 0 && (
+            <button type="button" className="home-link" onClick={onOpenArchive}>
+              <span>همه ({faDigits(visits.length)})</span>
+              <ChevronLeft size={14} />
+            </button>
           )}
+        </div>
 
-          <section className="home-panel" aria-labelledby="home-recent">
+        {stats.recent.length ? (
+          <ul className="recent">
+            {stats.recent.map((v) => {
+              const s = STATUS[v.status] || {
+                label: v.status,
+                tone: '',
+                iconTone: 'blue',
+                Icon: Clock,
+              };
+              const SIcon = s.Icon;
+              const locked = !canOpenReports && (v.status === 'SUBMITTED' || v.status === 'APPROVED');
+              const frCount = visitFrictionCount(v);
+              const prog = visitProgress(v);
+              const canQuickEdit =
+                !!onEditVisit && (v.status === 'SUBMITTED' || v.status === 'APPROVED');
+
+              return (
+                <li key={v.id} className="recent__item">
+                  <button
+                    type="button"
+                    className="recent__row"
+                    onClick={() => onOpenVisit?.(v)}
+                    disabled={!onOpenVisit || locked}
+                    style={locked ? { cursor: 'default' } : undefined}
+                  >
+                    <span className="ic-badge is-sm" data-tone={s.iconTone}>
+                      <SIcon size={15} />
+                    </span>
+                    <span className="recent__main">
+                      <span className="recent__name">
+                        {v.brandName} — {v.branchName}
+                      </span>
+                      <span className="recent__meta">
+                        {faDate(v.completedAt || v.startedAt)}
+                        {v.auditorName ? ` · ${v.auditorName}` : ''}
+                        {v.status === 'IN_PROGRESS'
+                          ? ` · ٪${faDigits(prog.percent)}`
+                          : ` · ${faDigits(frCount)} اصطکاک`}
+                      </span>
+                    </span>
+                    <span className={`status-chip ${s.tone}`}>{s.label}</span>
+                  </button>
+
+                  {canQuickEdit && (
+                    <button
+                      type="button"
+                      className="recent__edit-btn"
+                      onClick={() => onEditVisit(v)}
+                      title="ویرایش پاسخ‌های پرسشنامه"
+                      aria-label={`ویرایش پرسشنامه ${v.brandName} ${v.branchName}`}
+                    >
+                      <Edit3 size={14} />
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="home-empty">
+            {canStartAudit
+              ? 'هنوز پرسشنامه‌ای ثبت نشده است. با «شروع بازدید جدید» اولین ارزیابی را ثبت کنید.'
+              : 'هنوز پرسشنامه‌ای ثبت نشده است.'}
+          </p>
+        )}
+      </section>
+
+      {/* 6. Secondary Analytics (moved below Quick Access & Recent Visits) */}
+      {canOpenReports && (
+        <div className="home-analytics-stack">
+          {/* 6A. High-Density Branch Ranking Ledger */}
+          <section className="home-panel" aria-labelledby="home-ledger">
             <div className="home-panel__head">
               <div className="home-panel__title-wrap">
-                <span className="ic-badge" data-tone="violet">
-                  <Archive size={16} />
+                <span className="ic-badge" data-tone="rose">
+                  <AlertTriangle size={16} />
                 </span>
                 <div>
-                  <h2 id="home-recent" className="home-panel__title">
-                    {canOpenReports ? 'آخرین پرسشنامه‌ها' : 'پرسشنامه‌های من'}
+                  <h2 id="home-ledger" className="home-panel__title">
+                    شعب دارای بیشترین نرخ اصطکاک
                   </h2>
-                  <p className="home-panel__sub">کلیک برای مشاهده یا ادامهٔ تکمیل</p>
+                  <p className="home-panel__sub">رتبه‌بندی شعب بر حسب نسبت اصطکاک به شاخص‌های قابل ارزیابی</p>
                 </div>
               </div>
-              {onOpenArchive && visits.length > 0 && (
-                <button type="button" className="home-link" onClick={onOpenArchive}>
-                  <span>همه ({faDigits(visits.length)})</span>
+              {onOpenBusiness && stats.branches.length > 0 && (
+                <button type="button" className="home-link" onClick={onOpenBusiness}>
+                  <span>همهٔ شعب</span>
                   <ChevronLeft size={14} />
                 </button>
               )}
             </div>
 
-            {stats.recent.length ? (
-              <ul className="recent">
-                {stats.recent.map((v) => {
-                  const s = STATUS[v.status] || {
-                    label: v.status,
-                    tone: '',
-                    iconTone: 'blue',
-                    Icon: Clock,
-                  };
-                  const SIcon = s.Icon;
-                  const locked = !canOpenReports && (v.status === 'SUBMITTED' || v.status === 'APPROVED');
-                  const frCount = visitFrictionCount(v);
-                  const prog = visitProgress(v);
-                  const canQuickEdit =
-                    !!onEditVisit && (v.status === 'SUBMITTED' || v.status === 'APPROVED');
-
-                  return (
-                    <li key={v.id} className="recent__item">
-                      <button
-                        type="button"
-                        className="recent__row"
-                        onClick={() => onOpenVisit?.(v)}
-                        disabled={!onOpenVisit || locked}
-                        style={locked ? { cursor: 'default' } : undefined}
+            {stats.branches.length ? (
+              <div className="ledger-table-wrap">
+                <table className="ledger-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">#</th>
+                      <th scope="col">شعبه و برند</th>
+                      <th scope="col">اصطکاک</th>
+                      <th scope="col">نسبت</th>
+                      <th scope="col">نرخ اصطکاک</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {stats.branches.map((b, idx) => (
+                      <tr
+                        key={`${b.brandName}-${b.key}`}
+                        className={b.visit && onOpenVisit ? 'is-clickable' : ''}
+                        onClick={() => b.visit && onOpenVisit?.(b.visit)}
                       >
-                        <span className="ic-badge is-sm" data-tone={s.iconTone}>
-                          <SIcon size={15} />
-                        </span>
-                        <span className="recent__main">
-                          <span className="recent__name">
-                            {v.brandName} — {v.branchName}
+                        <td className="ledger-rank">{faDigits(idx + 1)}</td>
+                        <td>
+                          <div className="ledger-branch">
+                            <strong>{b.branchName}</strong>
+                            <small>{b.brandName}</small>
+                          </div>
+                        </td>
+                        <td className="ledger-count">
+                          {faDigits(b.frictions)} <small>/ {faDigits(b.indicators - b.notApplicable)}</small>
+                        </td>
+                        <td className="ledger-bar-cell" aria-hidden="true">
+                          <span className="ledger__bar">
+                            <span style={{ width: `${Math.min(100, b.rate * 100)}%` }} />
                           </span>
-                          <span className="recent__meta">
-                            {faDate(v.completedAt || v.startedAt)}
-                            {v.auditorName ? ` · ${v.auditorName}` : ''}
-                            {v.status === 'IN_PROGRESS'
-                              ? ` · ٪${faDigits(prog.percent)}`
-                              : ` · ${faDigits(frCount)} اصطکاک`}
-                          </span>
-                        </span>
-                        <span className={`status-chip ${s.tone}`}>{s.label}</span>
-                      </button>
-
-                      {canQuickEdit && (
-                        <button
-                          type="button"
-                          className="recent__edit-btn"
-                          onClick={() => onEditVisit(v)}
-                          title="ویرایش پاسخ‌های پرسشنامه"
-                          aria-label={`ویرایش پرسشنامه ${v.brandName} ${v.branchName}`}
-                        >
-                          <Edit3 size={14} />
-                        </button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
+                        </td>
+                        <td className="ledger__rate ltr-num">{faRate(b.rate)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : (
               <p className="home-empty">
-                {canStartAudit
-                  ? 'هنوز پرسشنامه‌ای ثبت نشده است. با «شروع بازدید جدید» اولین ارزیابی را ثبت کنید.'
-                  : 'هنوز پرسشنامه‌ای ثبت نشده است.'}
+                هنوز پرسشنامهٔ ارسال‌شده‌ای نیست. بعد از ثبت اولین بازدید، رتبه‌بندی شعب اینجا نمایش داده می‌شود.
               </p>
             )}
           </section>
+
+          {/* 6B. 5-Zone Friction Distribution (lower priority, placed at bottom) */}
+          <section className="home-panel" aria-labelledby="home-zones-heading">
+            <div className="home-panel__head">
+              <div className="home-panel__title-wrap">
+                <span className="ic-badge" data-tone="blue">
+                  <Store size={16} />
+                </span>
+                <div>
+                  <h2 id="home-zones-heading" className="home-panel__title">
+                    توزیع اصطکاک در ۵ ناحیهٔ فروشگاه
+                  </h2>
+                  <p className="home-panel__sub">بر اساس آخرین بازدید نهایی هر شعبه</p>
+                </div>
+              </div>
+              {onOpenBusiness && stats.overall.total.indicators > 0 && (
+                <button type="button" className="home-link" onClick={onOpenBusiness}>
+                  <span>تحلیل کامل برندها</span>
+                  <ChevronLeft size={14} />
+                </button>
+              )}
+            </div>
+
+            {stats.overall.total.indicators > 0 ? (
+              <div className="zone-breakdown">
+                {ZONE_KEYS.map((zk) => {
+                  const meta = ZONE_META[zk];
+                  const row = stats.zoneByGroup.get(zk);
+                  const rate = row?.rate || 0;
+                  const fr = row?.frictions || 0;
+                  const assessable = row ? row.indicators - row.notApplicable : 0;
+                  const ZIcon = meta.Icon;
+                  return (
+                    <div key={zk} className="zone-row">
+                      <div className="zone-row__lead">
+                        <span className="ic-badge is-sm" data-tone={meta.tone}>
+                          <ZIcon size={15} />
+                        </span>
+                        <div className="zone-row__names">
+                          <span className="zone-row__fa">{groupLabel(zk)}</span>
+                          <span className="zone-row__en">{meta.en}</span>
+                        </div>
+                      </div>
+
+                      <div className="zone-row__meter">
+                        <div className="zone-row__bar" aria-hidden="true">
+                          <span data-tone={meta.tone} style={{ width: `${Math.min(100, Math.round(rate * 100))}%` }} />
+                        </div>
+                        <span className="zone-row__counts">
+                          {faDigits(fr)} اصطکاک از {faDigits(assessable)} شاخص
+                        </span>
+                      </div>
+
+                      <span className="zone-row__rate ltr-num">{faRate(rate)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="home-empty">
+                هنوز پرسشنامهٔ نهایی ثبت نشده است. پس از ارسال اولین بازدید، تحلیل ۵ ناحیهٔ فروشگاه فعال می‌شود.
+              </p>
+            )}
+
+            {stats.topTopics.length > 0 && (
+              <div className="home-top-topics">
+                <span className="home-top-topics__label">پرتکرارترین موضوعات اصطکاک:</span>
+                <div className="home-top-topics__chips">
+                  {stats.topTopics.map((t) => (
+                    <span key={`${t.group}-${t.subject}`} className="topic-pill">
+                      <span>{t.subject}</span>
+                      <strong>{faDigits(t.frictions)}</strong>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
         </div>
-      </div>
+      )}
     </div>
   );
 };

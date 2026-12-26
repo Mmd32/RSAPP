@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Home,
+  LayoutDashboard,
   PlusCircle,
   ClipboardCheck,
   CheckCheck,
@@ -174,22 +174,22 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
 
         {/* Navigation Sections */}
         <nav className="sidebar-nav-scroll">
-          {/* GROUP 1: FIELD AUDIT */}
+          {/* GROUP 1: SUPERVISOR DASHBOARD */}
           <div className="sidebar-nav-group">
             {!isCollapsed && (
-              <span className="sidebar-group-heading">ارزیابی میدانی</span>
+              <span className="sidebar-group-heading">داشبورد سرپرست</span>
             )}
 
             <button
               type="button"
               className={`sidebar-nav-item ${viewMode === 'LANDING' ? 'active' : ''}`}
               onClick={() => handleNavClick('LANDING')}
-              title="صفحه اصلی"
+              title="نمای کلی"
             >
               <div className="nav-icon-wrap" data-tone="blue">
-                <Home size={17} />
+                <LayoutDashboard size={17} />
               </div>
-              {!isCollapsed && <span className="nav-item-label">صفحه اصلی</span>}
+              {!isCollapsed && <span className="nav-item-label">نمای کلی</span>}
             </button>
 
             {can.fieldWork && (
@@ -219,8 +219,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                 {!isCollapsed && (
                   <>
                     <span className="nav-item-label">فرم ارزیابی</span>
-                    <span className="nav-item-badge ltr-num">
-                      {answeredCount}/{totalCount}
+                    <span className="nav-item-badge">
+                      {faDigits(answeredCount)}/{faDigits(totalCount)}
                     </span>
                   </>
                 )}
