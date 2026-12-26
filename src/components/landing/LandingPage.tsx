@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   PlusCircle,
   PlayCircle,
@@ -120,6 +120,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     canStartAudit &&
     (activeSession.status === 'IN_PROGRESS' || activeSession.status === 'REVISION_REQUESTED');
 
+  const [recentTab, setRecentTab] = useState<'ALL' | 'SUBMITTED' | 'IN_PROGRESS' | 'APPROVED'>('ALL');
+
   const stats = useMemo(() => {
     const finished = visits.filter(isFinishedVisit);
     const brandMap = new Map<string, string>();
@@ -147,9 +149,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       .sort((a, b) => b.rate - a.rate)
       .slice(0, 7);
 
-    const recent = [...visits]
-      .sort((a, b) => (b.completedAt || b.startedAt || '').localeCompare(a.completedAt || a.startedAt || ''))
-      .slice(0, 6);
+    const allSorted = [...visits].sort((a, b) =>
+      (b.completedAt || b.startedAt || '').localeCompare(a.completedAt || a.startedAt || ''),
+    );
+
+    const miniBars = branches.length
+      ? branches.slice(0, 3).map((b) => Math.max(22, Math.min(100, Math.round(b.rate * 320))))
+      : [42, 74, 56];
+
+    const brandInitials = brands.slice(0, 3).map((b) => b.trim().slice(0, 1).toUpperCase());
+
+    const zoneRates = ZONE_KEYS.map((zk) => zoneByGroup.get(zk)?.rate || 0);
+    const maxZr = Math.max(...zoneRates, 0.08);
+    const radarPoints = zoneRates
+      .map((r, i) => {
+        const angle = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+        const rad = 5 + (r / maxZr) * 12;
+        return `${(20 + rad * Math.cos(angle)).toFixed(1)},${(20 + rad * Math.sin(angle)).toFixed(1)}`;
+      })
+      .join(' ');
 
     return {
       finished: finished.length,
@@ -162,9 +180,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       zoneByGroup,
       topTopics,
       branches,
-      recent,
+      allSorted,
+      recent: allSorted.slice(0, 6),
+      miniBars,
+      brandInitials,
+      radarPoints,
     };
   }, [visits]);
+
+  const filteredRecent = useMemo(() => {
+    const base =
+      recentTab === 'ALL'
+        ? stats.allSorted
+        : stats.allSorted.filter((v) => v.status === recentTab);
+    return base.slice(0, 6);
+  }, [stats.allSorted, recentTab]);
 
   const firstName = currentUserName?.trim() || '';
   const roleTitle = ROLE_LABEL[currentUserRole as Role] || currentUserRole;
@@ -178,8 +208,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         className="home-watermark"
       />
 
-      {/* 1. Asymmetric Editorial Header */}
-      <header className="home-head">
+      {/* 1. Asymmetric Editorial Header with subtle RS open-square motif */}
+      <header className="home-head home-head--motif">
+        <svg
+          className="home-head__motif"
+          viewBox="0 0 120 120"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M84 32V16H16V104H84V88"
+            stroke="#00A7F2"
+            strokeWidth="4"
+            strokeLinecap="square"
+          />
+          <rect x="44" y="44" width="48" height="32" rx="4" stroke="#00A7F2" strokeWidth="1.5" strokeDasharray="4 4" />
+        </svg>
         <div className="home-head__intro">
           <div className="home-meta-row">
             <span className="home-role-tag">{roleTitle}</span>
@@ -388,7 +432,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       )}
 
-      {/* 4. Quick Access Strip (promoted to top for immediate action) */}
+      {/* 4. Quick Access Strip with live data-driven Micro-UI visuals */}
       {canOpenReports && (
         <section className="home-panel home-quick-strip" aria-label="دسترسی سریع">
           <div className="home-panel__head">
@@ -396,43 +440,90 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
           <div className="home-quick-row">
             {onOpenBusiness && (
-              <button type="button" className="quick-tile" onClick={onOpenBusiness}>
-                <span className="ic-badge" data-tone="blue">
-                  <Building2 size={18} />
-                </span>
+              <button type="button" className="quick-tile quick-tile--micro" onClick={onOpenBusiness}>
+                <div className="quick-tile__top">
+                  <span className="ic-badge" data-tone="blue">
+                    <Building2 size={17} />
+                  </span>
+                  <div className="micro-bars" aria-hidden="true">
+                    {stats.miniBars.map((h, i) => (
+                      <span key={i} style={{ height: `${h}%` }} />
+                    ))}
+                  </div>
+                </div>
                 <span className="quick-tile__title">گزارش کسب‌وکار</span>
-                <span className="quick-tile__sub">خروجی پاورپوینت و مقایسهٔ شعب</span>
+                <span className="quick-tile__sub">{faDigits(stats.brandsCount)} برند فعال · خروجی پاورپوینت</span>
               </button>
             )}
-            <button type="button" className="quick-tile" onClick={onOpenReport}>
-              <span className="ic-badge" data-tone="indigo">
-                <BarChart3 size={18} />
-              </span>
+            <button type="button" className="quick-tile quick-tile--micro" onClick={onOpenReport}>
+              <div className="quick-tile__top">
+                <span className="ic-badge" data-tone="indigo">
+                  <BarChart3 size={17} />
+                </span>
+                <svg className="micro-radar" viewBox="0 0 40 40" aria-hidden="true">
+                  <polygon
+                    points="20,4 35.2,15.1 29.4,32.9 10.6,32.9 4.8,15.1"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeOpacity="0.18"
+                    strokeWidth="1"
+                  />
+                  <polygon
+                    points={stats.radarPoints}
+                    fill="rgba(0, 167, 242, 0.22)"
+                    stroke="#00A7F2"
+                    strokeWidth="1.5"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
               <span className="quick-tile__title">گزارش فروشگاه ۳۶۰</span>
               <span className="quick-tile__sub">نمودار عنکبوتی و خروجی اکسل</span>
             </button>
             {onOpenArchive && (
-              <button type="button" className="quick-tile" onClick={onOpenArchive}>
-                <span className="ic-badge" data-tone="violet">
-                  <Archive size={18} />
-                </span>
+              <button type="button" className="quick-tile quick-tile--micro" onClick={onOpenArchive}>
+                <div className="quick-tile__top">
+                  <span className="ic-badge" data-tone="violet">
+                    <Archive size={17} />
+                  </span>
+                  <div className="micro-progress" aria-hidden="true">
+                    <span
+                      style={{
+                        width: `${visits.length ? Math.round((stats.approved / visits.length) * 100) : 0}%`,
+                      }}
+                    />
+                  </div>
+                </div>
                 <span className="quick-tile__title">بایگانی و ویرایش</span>
-                <span className="quick-tile__sub">بازگشایی و اصلاح پرسشنامه‌ها</span>
+                <span className="quick-tile__sub">
+                  {faDigits(visits.length)} پرسشنامه · {faDigits(stats.approved)} تأییدشده
+                </span>
               </button>
             )}
             {onOpenBrands ? (
-              <button type="button" className="quick-tile" onClick={onOpenBrands}>
-                <span className="ic-badge" data-tone="sky">
-                  <Briefcase size={18} />
-                </span>
+              <button type="button" className="quick-tile quick-tile--micro" onClick={onOpenBrands}>
+                <div className="quick-tile__top">
+                  <span className="ic-badge" data-tone="sky">
+                    <Briefcase size={17} />
+                  </span>
+                  <div className="micro-avatars" aria-hidden="true">
+                    {(stats.brandInitials.length ? stats.brandInitials : ['R', 'S']).map((ch, i) => (
+                      <span key={i} className="micro-avatar">
+                        {ch}
+                      </span>
+                    ))}
+                  </div>
+                </div>
                 <span className="quick-tile__title">مدیریت برندها</span>
-                <span className="quick-tile__sub">تجمیع نام برندها و شعب</span>
+                <span className="quick-tile__sub">{faDigits(savedStoresCount)} شعبه ثبت‌شده</span>
               </button>
             ) : onOpenCatalog ? (
-              <button type="button" className="quick-tile" onClick={onOpenCatalog}>
-                <span className="ic-badge" data-tone="amber">
-                  <Database size={18} />
-                </span>
+              <button type="button" className="quick-tile quick-tile--micro" onClick={onOpenCatalog}>
+                <div className="quick-tile__top">
+                  <span className="ic-badge" data-tone="amber">
+                    <Database size={17} />
+                  </span>
+                </div>
                 <span className="quick-tile__title">بانک شاخص‌ها</span>
                 <span className="quick-tile__sub">مدیریت سوالات چک‌لیست</span>
               </button>
@@ -463,9 +554,32 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           )}
         </div>
 
-        {stats.recent.length ? (
+        <div className="home-recent-tabs" role="tablist" aria-label="فیلتر سریع وضعیت پرسشنامه‌ها">
+          {(
+            [
+              { id: 'ALL', label: 'همه', count: visits.length },
+              { id: 'SUBMITTED', label: 'در انتظار تأیید', count: stats.pending },
+              { id: 'IN_PROGRESS', label: 'در حال تکمیل', count: stats.inProgress },
+              { id: 'APPROVED', label: 'تأییدشده', count: stats.approved },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={recentTab === tab.id}
+              className={`home-recent-tab ${recentTab === tab.id ? 'active' : ''}`}
+              onClick={() => setRecentTab(tab.id)}
+            >
+              <span>{tab.label}</span>
+              <span className="home-recent-tab__count">{faDigits(tab.count)}</span>
+            </button>
+          ))}
+        </div>
+
+        {filteredRecent.length ? (
           <ul className="recent">
-            {stats.recent.map((v) => {
+            {filteredRecent.map((v) => {
               const s = STATUS[v.status] || {
                 label: v.status,
                 tone: '',

@@ -380,6 +380,162 @@ body,
   }
 }
 
+/* Header subtle RS open-square geometric motif */
+.home-head--motif {
+  position: relative;
+  overflow: hidden;
+}
+.home-head__motif {
+  position: absolute;
+  inset-inline-start: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 112px;
+  height: 112px;
+  opacity: 0.14;
+  pointer-events: none;
+  z-index: 0;
+}
+.home-head--motif > div {
+  position: relative;
+  z-index: 1;
+}
+
+/* Micro-UI Quick Access Tiles */
+.quick-tile--micro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 15px 16px !important;
+  text-align: right;
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease !important;
+}
+.quick-tile--micro:hover {
+  border-color: rgba(0, 167, 242, 0.45) !important;
+  box-shadow: var(--st-shadow-md) !important;
+  transform: translateY(-2px);
+}
+.quick-tile__top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.micro-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 24px;
+}
+.micro-bars span {
+  width: 6px;
+  border-radius: 3px 3px 1px 1px;
+  background: rgba(0, 167, 242, 0.35);
+  transition: height 220ms ease, background 150ms ease;
+}
+.micro-bars span:first-child {
+  background: #00A7F2;
+}
+.quick-tile--micro:hover .micro-bars span {
+  background: #00A7F2;
+}
+.micro-radar {
+  width: 34px;
+  height: 34px;
+  color: var(--st-ink-muted);
+  flex-shrink: 0;
+}
+.micro-progress {
+  width: 68px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--st-border);
+  overflow: hidden;
+}
+.micro-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #10B981;
+  transition: width 320ms ease;
+}
+.micro-avatars {
+  display: flex;
+  align-items: center;
+}
+.micro-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--st-accent-soft);
+  color: var(--st-accent);
+  border: 2px solid var(--st-surface);
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline-start: -7px;
+}
+.micro-avatar:first-child {
+  margin-inline-start: 0;
+}
+
+/* Quick Filter Tabs above Recent Questionnaires */
+.home-recent-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--st-border);
+}
+.home-recent-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--st-radius-control);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--st-ink-muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 0 !important;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.home-recent-tab:hover {
+  background: var(--st-surface-subtle);
+  color: var(--st-ink);
+}
+.home-recent-tab.active {
+  background: var(--st-accent-soft);
+  color: var(--st-accent);
+  border-color: rgba(0, 167, 242, 0.25);
+}
+.home-recent-tab__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--st-surface-subtle);
+  color: var(--st-ink-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.home-recent-tab.active .home-recent-tab__count {
+  background: #00A7F2;
+  color: #FFFFFF;
+}
+
 /* --- Data-Dense Executive Tables ----------------------------------------- */
 .archive-table-wrap,
 .fr-table-wrap {
