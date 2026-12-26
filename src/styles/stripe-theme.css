@@ -654,11 +654,165 @@ body,
   color: var(--st-accent) !important;
 }
 
+/* ===========================================================================
+   DRAMATIC TYPOGRAPHY SCALE & VISUAL HIERARCHY
+   Creates instant scannability: 11px micro -> 14.5px body -> 19px section ->
+   34px display -> 38px KPI hero.
+   =========================================================================== */
+.home-title {
+  font-size: 34px !important;
+  font-weight: 800 !important;
+  line-height: 1.28 !important;
+  letter-spacing: -0.025em !important;
+}
+.home-role-tag {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+}
+.home-scope {
+  font-size: 11.5px !important;
+  color: var(--st-ink-muted) !important;
+}
+.home-subtitle {
+  font-size: 14.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.85 !important;
+  color: var(--st-ink-muted) !important;
+  max-width: 60ch;
+}
+
+/* KPI Hero Contrast */
+.home-kpi__label {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--st-ink-muted) !important;
+}
+.home-kpi__value,
+.stat-value {
+  font-size: 38px !important;
+  font-weight: 800 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -0.03em !important;
+  margin: 10px 0 6px !important;
+}
+.home-kpi__hint {
+  font-size: 11.5px !important;
+  line-height: 1.6 !important;
+}
+
+/* Panel & Page Section Headings */
+.home-panel__title {
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  line-height: 1.4 !important;
+  color: var(--st-ink) !important;
+}
+.home-panel__sub {
+  font-size: 11.5px !important;
+  color: var(--st-ink-muted) !important;
+  margin-top: 2px !important;
+}
+.section-title,
+.archive-title,
+.actions-hub-title {
+  font-size: 24px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.35 !important;
+}
+.business-sub,
+.archive-subtitle,
+.actions-hub-sub {
+  font-size: 13.5px !important;
+  line-height: 1.8 !important;
+  color: var(--st-ink-muted) !important;
+}
+
+/* Quick Access & Recent List Hierarchy */
+.quick-tile__title {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+  color: var(--st-ink) !important;
+}
+.quick-tile__sub {
+  font-size: 11.5px !important;
+  line-height: 1.6 !important;
+  color: var(--st-ink-muted) !important;
+}
+.recent__name {
+  font-size: 14.5px !important;
+  font-weight: 700 !important;
+  color: var(--st-ink) !important;
+}
+.recent__meta {
+  font-size: 11.5px !important;
+  color: var(--st-ink-muted) !important;
+}
+.status-chip {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+}
+
+/* Tables: tiny crisp headers vs clear data rows */
+.archive-table th,
+.fr-table th,
+.ledger-table th {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+}
+.ledger-branch strong {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+}
+.ledger-branch small {
+  font-size: 11px !important;
+  color: var(--st-ink-muted) !important;
+}
+.ledger__rate,
+.zone-row__rate {
+  font-size: 15px !important;
+  font-weight: 800 !important;
+}
+
+/* Sidebar Contrast */
+.sidebar-group-heading {
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  color: var(--st-ink-muted) !important;
+}
+.sidebar-nav-item {
+  font-size: 13.5px !important;
+}
+
+/* QuestionCard Field Readability */
+.kpi-statement {
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  line-height: 1.75 !important;
+  color: var(--st-ink) !important;
+}
+.answer-btn-title {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+}
+.answer-btn-sub {
+  font-size: 12px !important;
+  line-height: 1.65 !important;
+}
+
 @media (max-width: 768px) {
   .home {
     padding: 18px 16px 88px !important;
   }
-  .home-kpi__value {
+  .home-title {
     font-size: 25px !important;
+  }
+  .home-kpi__value,
+  .stat-value {
+    font-size: 28px !important;
+  }
+  .kpi-statement {
+    font-size: 18px !important;
   }
 }
