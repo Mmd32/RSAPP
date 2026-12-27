@@ -968,7 +968,7 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
                     { code: 'Homeware', label: 'لوازم خانگی', Icon: Sofa, photo: '/images/sector-homeware.jpg' },
                     { code: 'Beauty_Cosmetics', label: 'آرایشی و زیبایی', Icon: Sparkles, photo: '/images/sector-beauty.jpg' },
                     { code: 'Electronics', label: 'الکترونیک و دیجیتال', Icon: Smartphone, photo: '/images/sector-electronics.jpg' },
-                    { code: 'Entertainment', label: 'سرگرمی و اسباب‌بازی', Icon: Gamepad2, photo: undefined },
+                    { code: 'Entertainment', label: 'سرگرمی و اسباب‌بازی', Icon: Gamepad2, photo: '/images/sector-entertainment.jpg' },
                     { code: 'Sports', label: 'فروشگاه کالای ورزشی', Icon: Dumbbell, photo: undefined },
                     { code: 'Specialty', label: 'فروشگاه‌های تخصصی', Icon: Store, photo: undefined },
                     { code: 'Services', label: 'فروشگاه خدماتی', Icon: Handshake, photo: '/images/sector-services.jpg' },
