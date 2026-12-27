@@ -2034,3 +2034,178 @@ body,
   font-size: 11px;
   color: #607586;
 }
+
+/* --- Unified BI Surface Language Across Secondary Pages ----------------- */
+:root {
+  --st-bg: #EAF1F5;
+  --st-surface: #FBFDFE;
+  --st-surface-subtle: #F2F7FA;
+  --st-border: #D0DFE9;
+  --st-ink: #172F46;
+  --st-ink-body: #334E68;
+  --st-ink-muted: #607586;
+}
+
+.bi-archive {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 6px 24px 48px;
+}
+.bi-archive .archive-toolbar {
+  background: #F9FCFE !important;
+  border: 1px solid #D0DFE9 !important;
+  border-radius: 10px !important;
+  padding: 10px 12px !important;
+  gap: 10px !important;
+  box-shadow: none !important;
+}
+.bi-archive .archive-search {
+  background: #FFFFFF !important;
+  border: 1px solid #CADDE7 !important;
+  border-radius: 8px !important;
+  min-height: 36px !important;
+}
+.bi-archive .archive-brand-select {
+  direction: rtl;
+  text-align: right;
+  background: #EEF5F8 !important;
+  border: 1px solid #CADDE7 !important;
+  border-radius: 7px !important;
+  color: #172F46 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  min-height: 36px !important;
+  padding: 6px 12px !important;
+}
+.bi-archive .archive-chip {
+  background: #EEF5F8 !important;
+  border: 1px solid #D0DFE9 !important;
+  border-radius: 7px !important;
+  color: #334E68 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  padding: 5px 10px !important;
+}
+.bi-archive .archive-chip.active {
+  background: #173A54 !important;
+  border-color: #173A54 !important;
+  color: #FFFFFF !important;
+}
+.bi-archive .archive-chip-count {
+  background: rgba(23, 47, 70, 0.08) !important;
+  color: inherit !important;
+  border-radius: 999px !important;
+  padding: 1px 6px !important;
+  font-size: 11px !important;
+}
+.bi-archive .archive-chip.active .archive-chip-count {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+.bi-archive .archive-view-toggle {
+  background: #EAF1F5 !important;
+  border: 1px solid #D0DFE9 !important;
+  border-radius: 8px !important;
+  padding: 3px !important;
+}
+.bi-archive .archive-view-btn {
+  border-radius: 6px !important;
+  color: #536E80 !important;
+}
+.bi-archive .archive-view-btn.active {
+  background: #FFFFFF !important;
+  color: #172F46 !important;
+  box-shadow: 0 1px 3px rgba(23, 47, 70, 0.1) !important;
+}
+.bi-archive .archive-card {
+  background: #FBFDFE !important;
+  border: 1px solid #D0DFE9 !important;
+  border-radius: 11px !important;
+  box-shadow: 0 2px 7px rgba(33, 73, 93, 0.03) !important;
+  padding: 16px 18px !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+.bi-archive .archive-card:hover {
+  border-color: #93C5DF !important;
+  box-shadow: 0 6px 16px rgba(23, 58, 84, 0.08) !important;
+}
+.bi-archive .archive-card-head h3 {
+  color: #172F46 !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+}
+.bi-archive .archive-progress-bar {
+  background: #E5EDF2 !important;
+  border-radius: 999px !important;
+  height: 7px !important;
+}
+.bi-archive .archive-progress-bar > div {
+  background: #2789B5 !important;
+  border-radius: 999px !important;
+}
+.bi-archive .archive-open {
+  background: #EEF5F8 !important;
+  border: 1px solid #CADDE7 !important;
+  border-radius: 8px !important;
+  color: #173A54 !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+}
+.bi-archive .archive-open:hover {
+  background: #173A54 !important;
+  border-color: #173A54 !important;
+  color: #FFFFFF !important;
+}
+.bi-archive .archive-table-wrap {
+  background: #FBFDFE !important;
+  border: 1px solid #D0DFE9 !important;
+  border-radius: 11px !important;
+  box-shadow: 0 2px 7px rgba(33, 73, 93, 0.03) !important;
+}
+.bi-archive .archive-table th {
+  background: #EEF4F7 !important;
+  color: #607586 !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  border-bottom: 1px solid #D0DFE9 !important;
+}
+.bi-archive .archive-table td {
+  color: #172F46 !important;
+  border-bottom: 1px solid #E5EEF3 !important;
+  font-size: 12.5px !important;
+}
+.bi-archive .archive-table tbody tr:hover td {
+  background: #F2F7FA !important;
+}
+
+/* Harmonize shared cards across Review, Brands, Users, Comparison, Actions */
+.fr-card,
+.card-rs {
+  background: #FBFDFE !important;
+  border: 1px solid #D0DFE9 !important;
+  border-radius: 11px !important;
+  box-shadow: 0 2px 7px rgba(33, 73, 93, 0.03) !important;
+}
+.btn-primary {
+  background: #2789B5 !important;
+  border-color: #2789B5 !important;
+  border-radius: 8px !important;
+  color: #FFFFFF !important;
+}
+.btn-secondary {
+  background: #F9FCFE !important;
+  border: 1px solid #C8D9E5 !important;
+  border-radius: 8px !important;
+  color: #24465F !important;
+}
+.users-row {
+  border-color: #E2ECF2 !important;
+}
+.users-row:hover {
+  background: #F4F8FB !important;
+}
+.users-page,
+.brands-page,
+.review-page {
+  max-width: 1320px;
+  margin: 0 auto;
+}

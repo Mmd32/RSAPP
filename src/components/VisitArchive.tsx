@@ -119,24 +119,19 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
   }, [visits, search, statusFilter, brandFilter]);
 
   return (
-    <div className="visit-archive">
-      <header className="archive-header">
+    <div className="visit-archive bi-archive">
+      <header className="bi-reporthead" style={{ padding: '4px 2px 4px', marginBottom: 14 }}>
         <div>
-          <h2 className="archive-title">
-            <span className="ic-badge" data-tone="violet">
-              <Archive size={18} />
-            </span>
-            بایگانی پرسشنامه‌ها
-          </h2>
-          <p className="archive-subtitle">
+          <h1 style={{ fontSize: 22, fontWeight: 800, color: '#172F46', margin: 0 }}>بایگانی پرسشنامه‌ها</h1>
+          <p style={{ marginTop: 3, fontSize: 12, color: '#607586' }}>
             {visits.length > 0
               ? `${faDigits(visits.length)} پرسشنامه ذخیره‌شده روی سرور`
               : 'هنوز پرسشنامه‌ای روی سرور ذخیره نشده است'}
           </p>
         </div>
-        <button type="button" className="archive-refresh" onClick={onRefresh} disabled={isLoading}>
-          <RefreshCw size={16} className={isLoading ? 'spinning' : ''} />
-          {isLoading ? 'در حال بارگذاری…' : 'بارگذاری مجدد'}
+        <button type="button" className="btn-secondary" onClick={onRefresh} disabled={isLoading} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, fontSize: 12 }}>
+          <RefreshCw size={15} className={isLoading ? 'spinning' : ''} />
+          <span>{isLoading ? 'در حال بارگذاری…' : 'بارگذاری مجدد'}</span>
         </button>
       </header>
 
