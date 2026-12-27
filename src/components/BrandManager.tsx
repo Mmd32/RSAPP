@@ -78,30 +78,79 @@ export const BrandManager: React.FC<Props> = ({ brands, stores, visits, canManag
       return next;
     });
 
+  const totalActiveBrands = useMemo(() => brands.filter((b) => b.isActive).length, [brands]);
+
   return (
-    <div className="page brand-page">
-      <header className="business-header">
+    <div className="page bi-page" style={{ maxWidth: 1320, margin: '0 auto', paddingBottom: 60 }}>
+      <header className="bi-reporthead" style={{ padding: '4px 2px 4px' }}>
         <div>
-          <h2 className="section-title">
-            <span className="ic-badge" data-tone="sky">
-              <Briefcase size={18} />
-            </span>
-            مدیریت برندها و شعب
-          </h2>
-          <p className="business-sub">
-            هر برند یک کسب‌وکار است و شعبه‌هایش زیر آن می‌آیند. گزارش کل کسب‌وکار همهٔ شعبه‌های یک برند را با هم مقایسه می‌کند. نام برند یا شعبه را عوض کنید یا دو برند را ادغام کنید؛
-            بازدیدهای قبلی خودکار به برند و شعبهٔ درست می‌پیوندند.
-          </p>
+          <h1>مدیریت برندها و شعب</h1>
+          <p>تعریف، ویرایش، ادغام برندها و مدیریت فهرست شعب زیرمجموعه</p>
         </div>
-        <div className="ie-actions">
-          <input className="ie-input" style={{ minWidth: 200 }} placeholder="جستجوی برند یا شعبه…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="جستجو" />
-          {canManage && (
-            <button type="button" className="btn-primary" onClick={() => setDialog({ kind: 'brand' })}>
-              <Plus size={15} /><span>برند جدید</span>
-            </button>
-          )}
-        </div>
+        {canManage && (
+          <button
+            type="button"
+            className="btn-primary bi-btn-primary"
+            onClick={() => setDialog({ kind: 'brand' })}
+            style={{ minHeight: 36 }}
+          >
+            <Plus size={15} />
+            <span>برند جدید</span>
+          </button>
+        )}
       </header>
+
+      {/* BI KPI Strip */}
+      <div className="bi-metrics" style={{ gridTemplateColumns: '1.28fr repeat(3, minmax(0, 1fr))' }}>
+        <article className="bi-metric is-hero">
+          <div className="bi-metric__head">
+            <span>کل برندها</span>
+            <span className="bi-metric__icon"><Briefcase size={15} /></span>
+          </div>
+          <strong className="ltr-num">{faDigits(brands.length)}</strong>
+          <small>{faDigits(totalActiveBrands)} برند فعال</small>
+        </article>
+        <article className="bi-metric">
+          <div className="bi-metric__head">
+            <span>کل شعب</span>
+            <span className="bi-metric__icon"><Plus size={15} /></span>
+          </div>
+          <strong className="ltr-num">{faDigits(stores.length)}</strong>
+          <small>ثبت‌شده در دایرکتوری</small>
+        </article>
+        <article className="bi-metric">
+          <div className="bi-metric__head">
+            <span>برندهای فعال</span>
+            <span className="bi-metric__icon"><Power size={15} /></span>
+          </div>
+          <strong className="ltr-num">{faDigits(totalActiveBrands)}</strong>
+          <small>در دسترس ارزیابان</small>
+        </article>
+        <article className="bi-metric">
+          <div className="bi-metric__head">
+            <span>بازدیدهای ثبت‌شده</span>
+            <span className="bi-metric__icon"><GitMerge size={15} /></span>
+          </div>
+          <strong className="ltr-num">{faDigits(visits.length)}</strong>
+          <small>متصل به برندهای فعال</small>
+        </article>
+      </div>
+
+      {/* Unified BI Filter Bar */}
+      <div className="bi-filters">
+        <span className="bi-filter-label">جستجو</span>
+        <div className="bi-scope-control" style={{ flex: 1, minWidth: 220 }}>
+          <input
+            className="ie-input"
+            style={{ width: '100%', minHeight: 34, background: '#FFFFFF', border: '1px solid #CADDE7', borderRadius: 7, padding: '0 12px', fontSize: 12.5 }}
+            placeholder="جستجوی نام برند یا شعبه…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="جستجو"
+          />
+        </div>
+        <span className="bi-chip">{faDigits(rows.length)} برند</span>
+      </div>
 
       {!rows.length ? (
         <div className="fr-card"><p className="fr-card__empty">هنوز برندی تعریف نشده است. برند را اینجا یا هنگام «بازدید جدید» تعریف کنید.</p></div>
@@ -142,51 +191,77 @@ export const BrandManager: React.FC<Props> = ({ brands, stores, visits, canManag
               {brand.notes && <p className="ie-hint">{brand.notes}</p>}
 
               {isOpen && (
-                <div className="fr-table-wrap">
-                  <table className="fr-table">
+                <div className="biz-table-wrap" style={{ marginTop: 8 }}>
+                  <table className="biz-detail-table">
                     <thead>
-                      <tr><th scope="col">شعبه</th><th scope="col">شهر</th><th scope="col">نشانی</th><th scope="col">مدیر شعبه</th><th scope="col">بازدید</th><th scope="col">آخرین بازدید</th><th scope="col">وضعیت</th>{(canManage || onNewVisit) && <th scope="col" />}</tr>
+                      <tr>
+                        <th scope="col" className="is-start">شعبه</th>
+                        <th scope="col" className="is-center">شهر</th>
+                        <th scope="col" className="is-start">نشانی</th>
+                        <th scope="col" className="is-center">مدیر شعبه</th>
+                        <th scope="col" className="is-center">بازدید</th>
+                        <th scope="col" className="is-center">آخرین بازدید</th>
+                        <th scope="col" className="is-center">وضعیت</th>
+                        {(canManage || onNewVisit) && <th scope="col" className="is-center">عملیات</th>}
+                      </tr>
                     </thead>
                     <tbody>
                       {branches.map((s) => {
                         const count = visits.filter((v) => nameKey(v.brandName) === nameKey(brand.name) && nameKey(v.branchName) === nameKey(s.branchName)).length;
                         return (
                           <tr key={s.id} className={s.isActive === false ? 'xl-off' : ''}>
-                            <th scope="row">{s.branchName}</th>
-                            <td>{s.city || '—'}</td>
-                            <td>{s.address || '—'}</td>
-                            <td>{s.supervisorName || '—'}</td>
-                            <td className="ltr-num">{faDigits(count)}</td>
-                            <td>{s.lastVisitedAt ? new Date(s.lastVisitedAt).toLocaleDateString('fa-IR') : '—'}</td>
-                            <td>{s.isActive === false ? 'غیرفعال' : 'فعال'}</td>
+                            <td className="biz-detail-branch">{s.branchName}</td>
+                            <td className="is-center is-muted">{s.city || '—'}</td>
+                            <td className="is-muted">{s.address || '—'}</td>
+                            <td className="is-center is-muted">{s.supervisorName || '—'}</td>
+                            <td className="is-center ltr-num">{faDigits(count)}</td>
+                            <td className="is-center is-muted" dir="rtl">{s.lastVisitedAt ? new Date(s.lastVisitedAt).toLocaleDateString('fa-IR') : '—'}</td>
+                            <td className="is-center">
+                              <span
+                                style={{
+                                  display: 'inline-block',
+                                  padding: '2px 8px',
+                                  borderRadius: 999,
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  background: s.isActive === false ? '#F1F5F9' : '#E3F2EB',
+                                  color: s.isActive === false ? '#64748B' : '#27997F',
+                                }}
+                              >
+                                {s.isActive === false ? 'غیرفعال' : 'فعال'}
+                              </span>
+                            </td>
                             {(canManage || onNewVisit) && (
-                              <td className="xl-actions">
-                                {onNewVisit && s.isActive !== false && (
-                                  <button type="button" className="btn-primary" style={{ minHeight: 30, padding: '0 10px', marginInlineEnd: 4 }} onClick={() => onNewVisit(brand.name, s.branchName)}>بازدید جدید</button>
-                                )}
-                                {canManage && (<>
-                                <button type="button" className="btn-secondary" onClick={() => setDialog({ kind: 'branch', brand, store: s })} aria-label="ویرایش شعبه" title="ویرایش شعبه"><Pencil size={14} /></button>
-                                <button
-                                  type="button"
-                                  className="btn-secondary"
-                                  aria-label="حذف شعبه"
-                                  title="حذف شعبه"
-                                  onClick={() => {
-                                    if (window.confirm(`شعبهٔ «${s.branchName}» از فهرست حذف شود؟ بازدیدهای ثبت‌شده دست‌نخورده می‌مانند.`)) run(async () => { await StoreService.deleteStore(s.id); });
-                                  }}
-                                ><Trash2 size={14} /></button>
-                                </>)}
+                              <td className="is-center">
+                                <div className="biz-detail-actions">
+                                  {onNewVisit && s.isActive !== false && (
+                                    <button type="button" className="btn-primary bi-btn-primary" style={{ minHeight: 28, padding: '0 10px', fontSize: 11.5 }} onClick={() => onNewVisit(brand.name, s.branchName)}>بازدید جدید</button>
+                                  )}
+                                  {canManage && (<>
+                                    <button type="button" className="btn-secondary" style={{ minHeight: 28, padding: '0 8px' }} onClick={() => setDialog({ kind: 'branch', brand, store: s })} aria-label="ویرایش شعبه" title="ویرایش شعبه"><Pencil size={13} /></button>
+                                    <button
+                                      type="button"
+                                      className="btn-secondary"
+                                      style={{ minHeight: 28, padding: '0 8px' }}
+                                      aria-label="حذف شعبه"
+                                      title="حذف شعبه"
+                                      onClick={() => {
+                                        if (window.confirm(`شعبهٔ «${s.branchName}» از فهرست حذف شود؟ بازدیدهای ثبت‌شده دست‌نخورده می‌مانند.`)) run(async () => { await StoreService.deleteStore(s.id); });
+                                      }}
+                                    ><Trash2 size={13} /></button>
+                                  </>)}
+                                </div>
                               </td>
                             )}
                           </tr>
                         );
                       })}
-                      {!branches.length && <tr><td colSpan={8} className="ie-hint">هنوز شعبه‌ای ندارد.</td></tr>}
+                      {!branches.length && <tr><td colSpan={8} className="ie-hint" style={{ textAlign: 'center', padding: 16 }}>هنوز شعبه‌ای ندارد.</td></tr>}
                     </tbody>
                   </table>
                   {canManage && (
-                    <div style={{ padding: 'var(--sp-3)' }}>
-                      <button type="button" className="btn-secondary" onClick={() => setDialog({ kind: 'branch', brand })}><Plus size={14} /><span>شعبهٔ جدید</span></button>
+                    <div style={{ padding: '12px 10px 4px' }}>
+                      <button type="button" className="btn-secondary" style={{ minHeight: 32, fontSize: 12 }} onClick={() => setDialog({ kind: 'branch', brand })}><Plus size={14} /><span>شعبهٔ جدید</span></button>
                     </div>
                   )}
                 </div>

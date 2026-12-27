@@ -461,77 +461,96 @@ export const AdminQuestionBank: React.FC<AdminQuestionBankProps> = ({
   const selected = selectedPosition >= 0 ? filteredIndicators[selectedPosition] : null;
 
   return (
-    <div style={{ maxWidth: 1040, margin: '20px auto', padding: '0 16px 40px' }}>
-      {/* Header */}
-      <div className="glass-panel" style={{ padding: 24, marginBottom: 20 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Database color="var(--rs-color-brand-cyan)" size={24} />
-            <div>
-              <h2 style={{ fontSize: 20, fontWeight: 700 }}>بانک شاخص‌ها</h2>
-              <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-                مدیریت {faDigits(activeIndicators.length)} شاخص فعال بدون نیاز به تغییر در کد
-              </p>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            {onReload && (
-              <button type="button" className="btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 38, padding: '0 14px' }} onClick={() => setExcelOpen(true)}>
-                <FileSpreadsheet size={16} />
-                <span>اکسل</span>
-              </button>
-            )}
-            {canEdit && onClearAll && onRestoreChecklist && (addedCount > 0 || cleared) && (
-              <button
-                type="button"
-                className="btn-secondary"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 38, padding: '0 14px' }}
-                disabled={clearBusy}
-                title="شاخص‌های اضافه و تکراری (دستی یا واردشده) پاک می‌شوند و فقط چک‌لیست فایل‌های اکسل می‌ماند"
-                onClick={() => {
-                  if (window.confirm(`${faDigits(addedCount)} شاخص دستی/واردشده پاک شود و فقط چک‌لیست فایل‌های اکسل بماند؟ ویرایش‌های متن شاخص‌ها هم برمی‌گردد. پرسشنامه‌های قبلی دست‌نخورده می‌مانند.`)) {
-                    runClear(async () => {
-                      await onClearAll();
-                      await onRestoreChecklist();
-                    });
-                  }
-                }}
-              >
-                <Trash2 size={16} />
-                <span>پاک‌سازی: فقط فایل‌های اکسل</span>
-              </button>
-            )}
-            {canEdit && onClearAll && !(cleared && !indicators.length) && (
-              <button type="button" className="btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 38, padding: '0 14px', color: 'var(--fr-mark)' }} onClick={() => setClearing(true)}>
-                <Trash2 size={16} />
-                <span>حذف همهٔ شاخص‌ها</span>
-              </button>
-            )}
-            {canEdit && onCreateIndicator && (
-              <button type="button" className="btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 38, padding: '0 14px' }} onClick={() => setCreating(true)}>
-                <Plus size={16} />
-                <span>افزودن شاخص جدید</span>
-              </button>
-            )}
-            <span
-              style={{
-                fontSize: 12,
-                fontWeight: 700,
-                color: 'var(--rs-color-brand-cyan)',
-                background: 'rgba(0, 167, 242, 0.12)',
-                padding: '6px 12px',
-                borderRadius: 'var(--rs-radius-control)',
-                border: '1px solid rgba(0, 167, 242, 0.25)',
-              }}
-            >
-              {faDigits(storeCount)} فروشگاه • {faDigits(mallCount)} مرکز خرید
-            </span>
-          </div>
+    <div className="page bi-page" style={{ maxWidth: 1320, margin: '0 auto', paddingBottom: 60 }}>
+      {/* Clean BI Header */}
+      <header className="bi-reporthead" style={{ padding: '4px 2px 4px' }}>
+        <div>
+          <h1>بانک شاخص‌ها</h1>
+          <p>مدیریت {faDigits(activeIndicators.length)} شاخص فعال بدون نیاز به تغییر در کد</p>
         </div>
 
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          {onReload && (
+            <button type="button" className="btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 12px', fontSize: 12 }} onClick={() => setExcelOpen(true)}>
+              <FileSpreadsheet size={15} color="#27997F" />
+              <span>اکسل</span>
+            </button>
+          )}
+          {canEdit && onClearAll && onRestoreChecklist && (addedCount > 0 || cleared) && (
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 12px', fontSize: 12 }}
+              disabled={clearBusy}
+              title="شاخص‌های اضافه و تکراری (دستی یا واردشده) پاک می‌شوند و فقط چک‌لیست فایل‌های اکسل می‌ماند"
+              onClick={() => {
+                if (window.confirm(`${faDigits(addedCount)} شاخص دستی/واردشده پاک شود و فقط چک‌لیست فایل‌های اکسل بماند؟ ویرایش‌های متن شاخص‌ها هم برمی‌گردد. پرسشنامه‌های قبلی دست‌نخورده می‌مانند.`)) {
+                  runClear(async () => {
+                    await onClearAll();
+                    await onRestoreChecklist();
+                  });
+                }
+              }}
+            >
+              <Trash2 size={14} />
+              <span>فقط فایل‌های اکسل</span>
+            </button>
+          )}
+          {canEdit && onClearAll && !(cleared && !indicators.length) && (
+            <button type="button" className="btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 12px', fontSize: 12, color: '#C86552' }} onClick={() => setClearing(true)}>
+              <Trash2 size={14} />
+              <span>حذف همه</span>
+            </button>
+          )}
+          {canEdit && onCreateIndicator && (
+            <button type="button" className="btn-primary bi-btn-primary" style={{ minHeight: 36, padding: '0 14px' }} onClick={() => setCreating(true)}>
+              <Plus size={15} />
+              <span>افزودن شاخص جدید</span>
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* BI KPI Strip */}
+      <div className="bi-metrics" style={{ gridTemplateColumns: '1.28fr repeat(3, minmax(0, 1fr))' }}>
+        <article className="bi-metric is-hero">
+          <div className="bi-metric__head">
+            <span>کل شاخص‌های فعال</span>
+            <span className="bi-metric__icon"><Database size={15} /></span>
+          </div>
+          <strong className="ltr-num">{faDigits(activeIndicators.length)}</strong>
+          <small>در دسترس موتور قواعد</small>
+        </article>
+        <article className="bi-metric">
+          <div className="bi-metric__head">
+            <span>شاخص‌های فروشگاه</span>
+            <span className="bi-metric__icon"><FileSpreadsheet size={15} /></span>
+          </div>
+          <strong className="ltr-num">{faDigits(storeCount)}</strong>
+          <small>پوشش ۱۳ سکتور خرده‌فروشی</small>
+        </article>
+        <article className="bi-metric">
+          <div className="bi-metric__head">
+            <span>شاخص‌های مرکز خرید</span>
+            <span className="bi-metric__icon"><Database size={15} /></span>
+          </div>
+          <strong className="ltr-num">{faDigits(mallCount)}</strong>
+          <small>ارزیابی مجتمع‌های تجاری</small>
+        </article>
+        <article className="bi-metric">
+          <div className="bi-metric__head">
+            <span>افزوده‌شده دستی</span>
+            <span className="bi-metric__icon"><Plus size={15} /></span>
+          </div>
+          <strong className="ltr-num">{faDigits(addedCount)}</strong>
+          <small>شاخص‌های سفارشی سازمان</small>
+        </article>
+      </div>
+
+      {/* Filter Card */}
+      <div className="bi-panel" style={{ padding: '16px 20px' }}>
         {/* Filter Toolbar */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10, marginTop: 20 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
           <div>
             <label style={{ fontSize: 11, color: 'var(--text-dim)', display: 'block', marginBottom: 4 }}>خانواده ارزیابی:</label>
             <select
