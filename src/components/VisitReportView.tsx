@@ -248,211 +248,151 @@ export const VisitReportView: React.FC<VisitReportViewProps> = ({
   };
 
   return (
-    <div style={{ maxWidth: 960, margin: '20px auto', padding: '0 16px 80px' }}>
-      {/* Top Action & Controls Bar */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: 20,
-          flexWrap: 'wrap',
-          gap: 12,
-        }}
-      >
-        <button type="button" className="btn-secondary" onClick={onBackToDashboard}>
-          <ArrowLeft size={16} />
-          <span>بازگشت به فهرست بازدیدها</span>
-        </button>
-
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-          {onEditVisit && (
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={onEditVisit}
-              title="بازگشایی پرسشنامه برای اصلاح پاسخ‌ها و حذف یا تغییر اصطکاک‌ها"
-              style={{ fontSize: 12, padding: '7px 12px' }}
-            >
-              <Edit3 size={15} />
-              <span>ویرایش پرسشنامه</span>
-            </button>
-          )}
-          {/* CSV Export */}
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={handleExportXlsx}
-            disabled={isExportingXlsx}
-            title="دانلود پرسشنامه با همان قالب اکسل چک‌لیست"
-            style={{ fontSize: 12, padding: '7px 12px' }}
-          >
-            <FileSpreadsheet size={15} color="var(--rs-color-success)" />
-            <span>{isExportingXlsx ? 'در حال ساخت اکسل…' : 'خروجی اکسل (قالب چک‌لیست)'}</span>
-          </button>
-
-          {/* PowerPoint: the report deck, all in Persian */}
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={handleDownloadPptx}
-            disabled={isExportingPptx}
-            style={{ fontSize: 12, padding: '7px 14px' }}
-          >
-            <Download size={15} />
-            <span>{isExportingPptx ? 'در حال ساخت پاورپوینت…' : 'دانلود گزارش (پاورپوینت)'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Main Report Container (Rendered into PDF) */}
-      <div id="official-report-content" ref={reportRef} style={{ background: 'transparent', borderRadius: 12, padding: '4px 0' }}>
-        {/* Cover Page / Header with Retail Solutions Branding (Requirements 10, 18, 20) */}
-        <div
-          className="glass-panel"
-          style={{
-            padding: '28px 32px',
-            marginBottom: 20,
-            background: 'var(--theme-panel-bg)',
-          }}
-        >
-          {/* Brand Header */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              borderBottom: '1px solid var(--theme-card-border)',
-              paddingBottom: 16,
-              marginBottom: 20,
-              flexWrap: 'wrap',
-              gap: 12,
-            }}
-          >
-            <RetailSolutionsLogo
-              variant={isLightMode ? 'light' : 'dark'}
-              colorScheme={isLightMode ? 'light' : 'dark'}
-              size="lg"
-              showSubbrand={true}
-              subbrandText="گزارش رسمی ارزیابی تجربه مشتری"
-            />
-
-            <div style={{ textAlign: 'left' }}>
-              <span style={{ fontSize: 12, color: 'var(--rs-color-brand-cyan)', fontWeight: 700, display: 'block' }}>
-                کد گزارش
-              </span>
-              <span className="ltr-code" style={{ fontSize: 13, color: 'var(--theme-text-primary)', fontWeight: 600 }}>
-                {visit.visitCode}
-              </span>
-            </div>
-          </div>
-
-          {/* Executive Summary Details (Requirement 10) */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
+    <div className="page bi-page" style={{ maxWidth: 1320, margin: '0 auto', paddingBottom: 60 }}>
+      {/* Main Report Container */}
+      <div id="official-report-content" ref={reportRef} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {/* Compact BI Report Header */}
+        <header className="bi-reporthead" style={{ background: '#FBFDFE', border: '1px solid #D0DFE9', borderRadius: 12, padding: '18px 22px' }}>
+          <div className="bi-headingline" style={{ alignItems: 'flex-start' }}>
+            <span className="bi-brandtile" style={{ marginTop: 2 }}>
+              <ShieldCheck size={20} />
+            </span>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <h1>
+                  {visit.brandName} — {/^شعبه/.test(visit.branchName || '') ? visit.branchName : `شعبه ${visit.branchName}`}
+                </h1>
                 <span
                   style={{
                     fontSize: 11,
-                    fontWeight: 800,
-                    color: '#FFFFFF',
-                    background: 'var(--rs-color-action-primary)',
+                    fontWeight: 700,
                     padding: '3px 10px',
-                    borderRadius: 'var(--rs-radius-control)',
+                    borderRadius: 999,
+                    background: visit.status === 'APPROVED' ? '#E3F2EB' : '#E5F1F7',
+                    color: visit.status === 'APPROVED' ? '#27997F' : '#207DA7',
                   }}
                 >
-                  {visit.assessmentType === 'STORE' ? 'ارزیابی فروشگاهی' : 'ارزیابی مجتمع تجاری'}
-                </span>
-                <span style={{ fontSize: 12, color: 'var(--theme-text-muted)' }}>
-                  تاریخ ممیزی: {faDate(visit.startedAt)}
+                  {visit.status === 'APPROVED' ? 'تأییدشده' : visit.assessmentType === 'STORE' ? 'ارزیابی فروشگاهی' : 'ارزیابی مجتمع تجاری'}
                 </span>
               </div>
-
-              <h1 style={{ fontSize: 26, fontWeight: 800, marginTop: 10, color: 'var(--theme-text-primary)' }}>
-                {visit.brandName} — {/^شعبه/.test(visit.branchName || '') ? visit.branchName : `شعبه ${visit.branchName}`}
-              </h1>
-              <p style={{ fontSize: 13, color: 'var(--theme-text-muted)', marginTop: 4 }}>
-                ارزیاب میدانی: <strong style={{ color: 'var(--theme-text-primary)' }}>{visit.auditorName || '—'}</strong>
-                {visit.evaluatorCode && <span className="fr-code ltr-num">{visit.evaluatorCode}</span>} • سرپرست ممیزی:{' '}
-                <strong style={{ color: 'var(--theme-text-primary)' }}>{visit.supervisorName || (visit.status === 'APPROVED' ? '—' : 'در انتظار تأیید')}</strong>
+              <p style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', fontSize: 12, color: '#607586' }}>
+                <span>تاریخ ممیزی: <strong style={{ color: '#172F46' }}>{faDate(visit.startedAt)}</strong></span>
+                <span>ارزیاب: <strong style={{ color: '#172F46' }}>{visit.auditorName || '—'}</strong>{visit.evaluatorCode ? ` (${visit.evaluatorCode})` : ''}</span>
+                <span>سرپرست ممیزی: <strong style={{ color: '#172F46' }}>{visit.supervisorName || (visit.status === 'APPROVED' ? '—' : 'در انتظار تأیید')}</strong></span>
+                <span className="ltr-code" style={{ background: '#E5F1F6', color: '#306C8A', padding: '1px 7px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>
+                  {visit.visitCode}
+                </span>
               </p>
             </div>
-
           </div>
 
-          {/* Key Metrics Strip — matches BI reference design (.bi-metrics) */}
-          {(() => {
-            const naCount = Object.values(visit.responses || {}).filter((r) => r.answerState === 'NOT_APPLICABLE').length;
-            const totalIndicators = visit.indicators?.length || summary.totalApplicable + naCount;
-            const frRateObj = computeStoreFrictionRate(visit.indicators, visit.responses).total;
-            const assessableCount = Math.max(0, frRateObj.indicators - frRateObj.notApplicable);
-            const pctText = `${faDigits((Math.round(frRateObj.rate * 1000) / 10).toFixed(1)).replace('.', '٫')}٪`;
-            return (
-              <div className="bi-metrics report-metrics" style={{ marginTop: 20 }}>
-                <article className="bi-metric is-hero">
-                  <div className="bi-metric__head">
-                    <span>نرخ اصطکاک کل فروشگاه</span>
-                    <span className="bi-metric__icon">
-                      <TrendingUp size={15} />
-                    </span>
-                  </div>
-                  <strong className="ltr-num">{pctText}</strong>
-                  <small>
-                    {faDigits(frRateObj.frictions)} اصطکاک از {faDigits(assessableCount)} شاخص قابل ارزیابی
-                  </small>
-                </article>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            {onEditVisit && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={onEditVisit}
+                style={{ fontSize: 12, padding: '7px 12px', minHeight: 36 }}
+              >
+                <Edit3 size={14} />
+                <span>ویرایش پرسشنامه</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={handleExportXlsx}
+              disabled={isExportingXlsx}
+              style={{ fontSize: 12, padding: '7px 12px', minHeight: 36 }}
+            >
+              <FileSpreadsheet size={14} color="#27997F" />
+              <span>{isExportingXlsx ? 'در حال ساخت اکسل…' : 'خروجی اکسل'}</span>
+            </button>
+            <button
+              type="button"
+              className="btn-primary bi-btn-primary"
+              onClick={handleDownloadPptx}
+              disabled={isExportingPptx}
+              style={{ minHeight: 36 }}
+            >
+              <Download size={14} />
+              <span>{isExportingPptx ? 'در حال ساخت…' : 'دانلود گزارش (پاورپوینت)'}</span>
+            </button>
+          </div>
+        </header>
 
-                <article className="bi-metric">
-                  <div className="bi-metric__head">
-                    <span>شاخص‌های ارزیابی‌شده</span>
-                    <span className="bi-metric__icon">
-                      <CheckCircle size={15} />
-                    </span>
-                  </div>
-                  <strong className="ltr-num">{faDigits(totalIndicators)}</strong>
-                  <small>
-                    از {faDigits(totalIndicators)} شاخص ({faDigits(summary.answeredCount)} پاسخ‌داده‌شده)
-                  </small>
-                </article>
+        {/* Key Metrics Strip — directly on canvas matching BI reference design */}
+        {(() => {
+          const naCount = Object.values(visit.responses || {}).filter((r) => r.answerState === 'NOT_APPLICABLE').length;
+          const totalIndicators = visit.indicators?.length || summary.totalApplicable + naCount;
+          const frRateObj = computeStoreFrictionRate(visit.indicators, visit.responses).total;
+          const assessableCount = Math.max(0, frRateObj.indicators - frRateObj.notApplicable);
+          const pctText = `${faDigits((Math.round(frRateObj.rate * 1000) / 10).toFixed(1)).replace('.', '٫')}٪`;
+          return (
+            <div className="bi-metrics report-metrics">
+              <article className="bi-metric is-hero">
+                <div className="bi-metric__head">
+                  <span>نرخ اصطکاک کل فروشگاه</span>
+                  <span className="bi-metric__icon">
+                    <TrendingUp size={15} />
+                  </span>
+                </div>
+                <strong className="ltr-num">{pctText}</strong>
+                <small>
+                  {faDigits(frRateObj.frictions)} اصطکاک از {faDigits(assessableCount)} شاخص قابل ارزیابی
+                </small>
+              </article>
 
-                <article className="bi-metric is-coral">
-                  <div className="bi-metric__head">
-                    <span>اصطکاک‌های ثبت‌شده</span>
-                    <span className="bi-metric__icon">
-                      <AlertTriangle size={15} />
-                    </span>
-                  </div>
-                  <strong className="ltr-num">{faDigits(frRateObj.frictions)}</strong>
-                  <small>
-                    از {faDigits(assessableCount)} شاخص قابل ارزیابی
-                  </small>
-                </article>
+              <article className="bi-metric">
+                <div className="bi-metric__head">
+                  <span>شاخص‌های ارزیابی‌شده</span>
+                  <span className="bi-metric__icon">
+                    <CheckCircle size={15} />
+                  </span>
+                </div>
+                <strong className="ltr-num">{faDigits(totalIndicators)}</strong>
+                <small>
+                  از {faDigits(totalIndicators)} شاخص ({faDigits(summary.answeredCount)} پاسخ‌داده‌شده)
+                </small>
+              </article>
 
-                <article className="bi-metric">
-                  <div className="bi-metric__head">
-                    <span>غیرقابل ارزیابی</span>
-                    <span className="bi-metric__icon">
-                      <Sliders size={15} />
-                    </span>
-                  </div>
-                  <strong className="ltr-num">{faDigits(naCount)}</strong>
-                  <small>خارج از محاسبه نرخ اصطکاک</small>
-                </article>
+              <article className="bi-metric is-coral">
+                <div className="bi-metric__head">
+                  <span>اصطکاک‌های ثبت‌شده</span>
+                  <span className="bi-metric__icon">
+                    <AlertTriangle size={15} />
+                  </span>
+                </div>
+                <strong className="ltr-num">{faDigits(frRateObj.frictions)}</strong>
+                <small>
+                  از {faDigits(assessableCount)} شاخص قابل ارزیابی
+                </small>
+              </article>
 
-                <article className="bi-metric">
-                  <div className="bi-metric__head">
-                    <span>مدارک و تصاویر</span>
-                    <span className="bi-metric__icon">
-                      <Camera size={15} />
-                    </span>
-                  </div>
-                  <strong className="ltr-num">{faDigits(summary.totalPhotos)}</strong>
-                  <small>مدرک ثبت‌شده در خلاصه گزارش</small>
-                </article>
-              </div>
-            );
-          })()}
-        </div>
+              <article className="bi-metric">
+                <div className="bi-metric__head">
+                  <span>غیرقابل ارزیابی</span>
+                  <span className="bi-metric__icon">
+                    <Sliders size={15} />
+                  </span>
+                </div>
+                <strong className="ltr-num">{faDigits(naCount)}</strong>
+                <small>خارج از محاسبه نرخ اصطکاک</small>
+              </article>
+
+              <article className="bi-metric">
+                <div className="bi-metric__head">
+                  <span>مدارک و تصاویر</span>
+                  <span className="bi-metric__icon">
+                    <Camera size={15} />
+                  </span>
+                </div>
+                <strong className="ltr-num">{faDigits(summary.totalPhotos)}</strong>
+                <small>مدرک ثبت‌شده در خلاصه گزارش</small>
+              </article>
+            </div>
+          );
+        })()}
 
         {/* Friction Rate (FR) model: zones, top topics, branches of the brand */}
         <FrictionRateReport visit={visit} historyVisits={historyVisits} />
