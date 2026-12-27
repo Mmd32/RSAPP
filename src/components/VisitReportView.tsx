@@ -251,39 +251,31 @@ export const VisitReportView: React.FC<VisitReportViewProps> = ({
     <div className="page bi-page" style={{ maxWidth: 1320, margin: '0 auto', paddingBottom: 60 }}>
       {/* Main Report Container */}
       <div id="official-report-content" ref={reportRef} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        {/* Compact BI Report Header */}
-        <header className="bi-reporthead" style={{ background: '#FBFDFE', border: '1px solid #D0DFE9', borderRadius: 12, padding: '18px 22px' }}>
-          <div className="bi-headingline" style={{ alignItems: 'flex-start' }}>
-            <span className="bi-brandtile" style={{ marginTop: 2 }}>
-              <ShieldCheck size={20} />
-            </span>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <h1>
-                  {visit.brandName} — {/^شعبه/.test(visit.branchName || '') ? visit.branchName : `شعبه ${visit.branchName}`}
-                </h1>
+        {/* Minimal, uncluttered report header */}
+        <header className="bi-reporthead" style={{ padding: '4px 2px 8px' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <h1 style={{ fontSize: 24, fontWeight: 800, color: '#172F46', margin: 0 }}>
+                {visit.brandName} — {/^شعبه/.test(visit.branchName || '') ? visit.branchName : `شعبه ${visit.branchName}`}
+              </h1>
+              {visit.status === 'APPROVED' && (
                 <span
                   style={{
                     fontSize: 11,
                     fontWeight: 700,
-                    padding: '3px 10px',
+                    padding: '2px 9px',
                     borderRadius: 999,
-                    background: visit.status === 'APPROVED' ? '#E3F2EB' : '#E5F1F7',
-                    color: visit.status === 'APPROVED' ? '#27997F' : '#207DA7',
+                    background: '#E3F2EB',
+                    color: '#27997F',
                   }}
                 >
-                  {visit.status === 'APPROVED' ? 'تأییدشده' : visit.assessmentType === 'STORE' ? 'ارزیابی فروشگاهی' : 'ارزیابی مجتمع تجاری'}
+                  تأییدشده
                 </span>
-              </div>
-              <p style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', fontSize: 12, color: '#607586' }}>
-                <span>تاریخ ممیزی: <strong style={{ color: '#172F46' }}>{faDate(visit.startedAt)}</strong></span>
-                <span>ارزیاب: <strong style={{ color: '#172F46' }}>{visit.auditorName || '—'}</strong>{visit.evaluatorCode ? ` (${visit.evaluatorCode})` : ''}</span>
-                <span>سرپرست ممیزی: <strong style={{ color: '#172F46' }}>{visit.supervisorName || (visit.status === 'APPROVED' ? '—' : 'در انتظار تأیید')}</strong></span>
-                <span className="ltr-code" style={{ background: '#E5F1F6', color: '#306C8A', padding: '1px 7px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>
-                  {visit.visitCode}
-                </span>
-              </p>
+              )}
             </div>
+            <p style={{ marginTop: 4, fontSize: 12, color: '#607586' }}>
+              {faDate(visit.startedAt)} · ارزیاب: {visit.auditorName || '—'} · <span className="ltr-code">{visit.visitCode}</span>
+            </p>
           </div>
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -292,10 +284,10 @@ export const VisitReportView: React.FC<VisitReportViewProps> = ({
                 type="button"
                 className="btn-secondary"
                 onClick={onEditVisit}
-                style={{ fontSize: 12, padding: '7px 12px', minHeight: 36 }}
+                style={{ fontSize: 12, padding: '6px 11px', minHeight: 34 }}
               >
                 <Edit3 size={14} />
-                <span>ویرایش پرسشنامه</span>
+                <span>ویرایش</span>
               </button>
             )}
             <button
@@ -303,20 +295,20 @@ export const VisitReportView: React.FC<VisitReportViewProps> = ({
               className="btn-secondary"
               onClick={handleExportXlsx}
               disabled={isExportingXlsx}
-              style={{ fontSize: 12, padding: '7px 12px', minHeight: 36 }}
+              style={{ fontSize: 12, padding: '6px 11px', minHeight: 34 }}
             >
               <FileSpreadsheet size={14} color="#27997F" />
-              <span>{isExportingXlsx ? 'در حال ساخت اکسل…' : 'خروجی اکسل'}</span>
+              <span>{isExportingXlsx ? 'در حال ساخت…' : 'اکسل'}</span>
             </button>
             <button
               type="button"
               className="btn-primary bi-btn-primary"
               onClick={handleDownloadPptx}
               disabled={isExportingPptx}
-              style={{ minHeight: 36 }}
+              style={{ minHeight: 34, padding: '6px 14px' }}
             >
               <Download size={14} />
-              <span>{isExportingPptx ? 'در حال ساخت…' : 'دانلود گزارش (پاورپوینت)'}</span>
+              <span>{isExportingPptx ? 'در حال ساخت…' : 'دانلود پاورپوینت'}</span>
             </button>
           </div>
         </header>

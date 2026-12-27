@@ -232,16 +232,11 @@ export const BusinessReportView: React.FC<BusinessReportViewProps> = ({
 
   return (
     <div className="page bi-page">
-      {/* Header */}
-      <header className="bi-reporthead">
-        <div className="bi-headingline">
-          <span className="bi-brandtile">
-            <Building2 size={20} />
-          </span>
-          <div>
-            <h1>{brand ? `${brand} — گزارش کل کسب‌وکار` : 'گزارش کل کسب‌وکار'}</h1>
-            <p>بر اساس آخرین پرسشنامه ارسال‌شده یا تأییدشده هر شعبه</p>
-          </div>
+      {/* Minimal, uncluttered header */}
+      <header className="bi-reporthead" style={{ padding: '4px 2px 4px' }}>
+        <div>
+          <h1>{brand ? `${brand} — گزارش کل کسب‌وکار` : 'گزارش کل کسب‌وکار'}</h1>
+          <p>بر اساس آخرین پرسشنامه ارسال‌شده یا تأییدشده هر شعبه</p>
         </div>
         {brands.length > 0 && (
           <button
