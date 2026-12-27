@@ -22,6 +22,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Camera,
   Clock,
   ShieldCheck,
   Search,
@@ -1187,94 +1188,136 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
           {/* STEP 8: PREVIEW & FINAL CONFIRMATION */}
           {/* ================================================================ */}
           {step === 7 && (
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                <CheckCircle2 color="var(--rs-color-success)" size={24} />
-                <h2 style={{ fontSize: 17, fontWeight: 800 }}>مرحله ۷: پیش‌نمایش فرم و تأیید نهایی</h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <CheckCircle2 color="#27997F" size={22} />
+                  <h2 style={{ fontSize: 19, fontWeight: 800, color: '#172F46', margin: 0 }}>
+                    پیش‌نمایش فرم و تأیید نهایی
+                  </h2>
+                </div>
+                <p style={{ fontSize: 12.5, color: '#607586', margin: '6px 0 0' }}>
+                  چک‌لیست بر اساس استانداردهای انتخاب‌شده آماده است. مشخصات زیر را بررسی و ارزیابی را شروع کنید.
+                </p>
               </div>
-              <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 14 }}>
-                چک‌لیست بر اساس استانداردها آماده شد. مشخصات نهایی را بررسی و تایید نمایید:
-              </p>
 
-              {/* Profile Summary Card */}
+              {/* Clean 3-card BI KPI Strip (removed «بخش سفر») */}
+              <div className="bi-metrics" style={{ gridTemplateColumns: '1.25fr 1fr 1fr' }}>
+                <article className="bi-metric is-hero">
+                  <div className="bi-metric__head">
+                    <span>کل شاخص‌ها</span>
+                    <span className="bi-metric__icon"><CheckCircle2 size={15} /></span>
+                  </div>
+                  <strong className="ltr-num">{faDigits(previewIndicators.length)}</strong>
+                  <small>آمادهٔ ارزیابی میدانی</small>
+                </article>
+
+                <article className="bi-metric">
+                  <div className="bi-metric__head">
+                    <span>{PHOTOS_REQUIRED ? 'عکس الزامی' : 'عکس توصیه‌شده'}</span>
+                    <span className="bi-metric__icon"><Camera size={15} /></span>
+                  </div>
+                  <strong className="ltr-num">{faDigits(mandatoryPhotoCount)}</strong>
+                  <small>مستندات تصویری</small>
+                </article>
+
+                <article className="bi-metric">
+                  <div className="bi-metric__head">
+                    <span>زمان تخمینی</span>
+                    <span className="bi-metric__icon"><Clock size={15} /></span>
+                  </div>
+                  <strong className="ltr-num">~{faDigits(estimatedMinutes)}</strong>
+                  <small>دقیقه برای تکمیل</small>
+                </article>
+              </div>
+
+              {/* Structured Profile Summary Card */}
               <div
                 style={{
-                  background: 'var(--theme-card-inner)',
-                  borderRadius: '12px',
-                  padding: 14,
-                  marginBottom: 14,
-                  border: '1px solid var(--theme-card-border)',
+                  background: '#FBFDFE',
+                  border: '1px solid #D0DFE9',
+                  borderRadius: 12,
+                  overflow: 'hidden',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>محل و شعبه:</span>
-                  <strong style={{ fontSize: 13, color: 'var(--theme-text-primary)' }}>
-                    {brandName} — {branchName}
-                  </strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>نوع ارزیابی:</span>
-                  <span style={{ fontSize: 13, color: 'var(--rs-color-brand-cyan)', fontWeight: 700 }}>
-                    {assessmentType === 'STORE' ? `فروشگاه ${profileLabel(businessType)}` : profileLabel(mallType)}
-                  </span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>موقعیت:</span>
-                  <span style={{ fontSize: 12, color: 'var(--theme-text-primary)' }}>
-                    {assessmentType === 'STORE' ? describeStoreFormat(businessType, locationContext, fbType, fbService) : 'مرکز تجاری'}
-                  </span>
-                </div>
-                {assessmentType === 'STORE' && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>شاخص‌های این قالب:</span>
-                    <span style={{ fontSize: 12, color: 'var(--theme-text-primary)' }}>
-                      {faDigits(previewIndicators.length)} شاخص ({profileLabel(businessType)} · {describeStoreFormat(businessType, locationContext, fbType, fbService, fbOutdoor)})
-                    </span>
+                {[
+                  {
+                    label: 'محل و شعبه',
+                    value: (
+                      <strong style={{ color: '#172F46', fontSize: 13.5, unicodeBidi: 'plaintext' }}>
+                        {brandName} — {branchName}
+                      </strong>
+                    ),
+                  },
+                  {
+                    label: 'نوع ارزیابی',
+                    value: (
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          padding: '2px 10px',
+                          borderRadius: 999,
+                          background: '#E5F1F7',
+                          color: '#207DA7',
+                          fontSize: 12,
+                          fontWeight: 700,
+                        }}
+                      >
+                        {assessmentType === 'STORE' ? `فروشگاه ${profileLabel(businessType)}` : profileLabel(mallType)}
+                      </span>
+                    ),
+                  },
+                  {
+                    label: 'موقعیت',
+                    value: (
+                      <span style={{ color: '#334E68', fontSize: 12.5 }}>
+                        {assessmentType === 'STORE'
+                          ? describeStoreFormat(businessType, locationContext, fbType, fbService)
+                          : 'مرکز تجاری'}
+                      </span>
+                    ),
+                  },
+                  ...(assessmentType === 'STORE'
+                    ? [
+                        {
+                          label: 'قالب چک‌لیست',
+                          value: (
+                            <span style={{ color: '#334E68', fontSize: 12.5 }}>
+                              {faDigits(previewIndicators.length)} شاخص · {profileLabel(businessType)} ·{' '}
+                              {describeStoreFormat(businessType, locationContext, fbType, fbService, fbOutdoor)}
+                            </span>
+                          ),
+                        },
+                      ]
+                    : []),
+                ].map((row, i, arr) => (
+                  <div
+                    key={row.label}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '140px 1fr',
+                      gap: 12,
+                      alignItems: 'center',
+                      padding: '12px 16px',
+                      borderBottom: i < arr.length - 1 ? '1px solid #E5EEF3' : 'none',
+                    }}
+                  >
+                    <span style={{ fontSize: 12, color: '#607586', fontWeight: 600 }}>{row.label}</span>
+                    <div style={{ textAlign: 'right' }}>{row.value}</div>
                   </div>
-                )}
-              </div>
-
-              {/* Metrics Strip */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 14 }}>
-                <div className="metric-card" style={{ padding: 8, textAlign: 'center' }}>
-                  <span className="metric-value ltr-num" style={{ fontSize: 18, color: 'var(--rs-color-brand-cyan)' }}>
-                    {previewIndicators.length}
-                  </span>
-                  <span className="metric-label" style={{ fontSize: 11 }}>کل شاخص‌ها</span>
-                </div>
-
-                <div className="metric-card" style={{ padding: 8, textAlign: 'center' }}>
-                  <span className="metric-value ltr-num" style={{ fontSize: 18, color: 'var(--rs-color-success)' }}>
-                    {uniqueSectionsCount}
-                  </span>
-                  <span className="metric-label" style={{ fontSize: 11 }}>بخش سفر</span>
-                </div>
-
-                <div className="metric-card" style={{ padding: 8, textAlign: 'center' }}>
-                  <span className="metric-value ltr-num" style={{ fontSize: 18, color: 'var(--rs-color-warning)' }}>
-                    {mandatoryPhotoCount}
-                  </span>
-                  <span className="metric-label" style={{ fontSize: 11 }}>{PHOTOS_REQUIRED ? 'عکس الزامی' : 'عکس توصیه‌شده'}</span>
-                </div>
-
-                <div className="metric-card" style={{ padding: 8, textAlign: 'center' }}>
-                  <span className="metric-value ltr-num" style={{ fontSize: 18, color: 'var(--rs-color-action-primary)' }}>
-                    ~{estimatedMinutes}
-                  </span>
-                  <span className="metric-label" style={{ fontSize: 11 }}>دقیقه تخمینی</span>
-                </div>
+                ))}
               </div>
 
               {/* Persistence Checkbox */}
               <div
                 style={{
-                  background: 'rgba(0, 167, 242, 0.07)',
-                  border: '1px solid rgba(0, 167, 242, 0.25)',
-                  borderRadius: '10px',
-                  padding: '10px 14px',
+                  background: '#F0F7FB',
+                  border: '1px solid #C8DCE8',
+                  borderRadius: 10,
+                  padding: '12px 16px',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 10,
+                  gap: 12,
                   cursor: 'pointer',
                   userSelect: 'none',
                 }}
@@ -1284,13 +1327,13 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
                   type="checkbox"
                   checked={saveToDirectory}
                   onChange={(e) => setSaveToDirectory(e.target.checked)}
-                  style={{ width: 17, height: 17, accentColor: 'var(--rs-color-brand-cyan)', cursor: 'pointer' }}
+                  style={{ width: 17, height: 17, accentColor: '#173A54', cursor: 'pointer', margin: 0 }}
                 />
                 <div style={{ flex: 1 }}>
-                  <strong style={{ fontSize: 12, color: 'var(--theme-text-primary)', display: 'block' }}>
+                  <strong style={{ fontSize: 12.5, color: '#172F46', display: 'block' }}>
                     ذخیره و به‌روزرسانی مشخصات این فروشگاه در دیتابیس
                   </strong>
-                  <span style={{ fontSize: 11, color: 'var(--theme-text-muted)' }}>
+                  <span style={{ fontSize: 11.5, color: '#607586' }}>
                     در دفعات بعدی می‌توانید این فروشگاه را با ۱ کلیک انتخاب و فرم‌ها را سریعاً تکمیل کنید.
                   </span>
                 </div>
