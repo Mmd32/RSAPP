@@ -2130,17 +2130,33 @@ export const App: React.FC = () => {
             <ReportEmpty canStart={can.fieldWork} onStart={() => setViewMode('WIZARD')} />
           )}
           {viewMode === 'REPORT' && reportVisit && finishedVisits.length > 1 && (
-            <div className="page" style={{ paddingBottom: 0 }}>
-              <label className="business-brand" style={{ maxWidth: 520 }}>
-                <span>لیست فروشگاه‌ها</span>
-                <select className="select-rs" value={reportVisit.id} onChange={(e) => setViewedVisit(finishedVisits.find((v) => v.id === e.target.value) || null)}>
-                  {finishedVisits.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.brandName} — {v.branchName} · {new Date(v.completedAt || v.startedAt).toLocaleDateString('fa-IR')} · {v.status === 'APPROVED' ? 'تأییدشده' : 'در انتظار تأیید'}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            <div className="page" style={{ maxWidth: 1320, margin: '0 auto', paddingBottom: 0, paddingTop: 6 }}>
+              <div className="bi-filters">
+                <span className="bi-filter-label">محدوده گزارش</span>
+                <div className="bi-scope-control">
+                  <label className="bi-filter-label" htmlFor="store-report-select">فروشگاه</label>
+                  <select
+                    id="store-report-select"
+                    className="bi-brand-select"
+                    value={reportVisit.id}
+                    onChange={(e) => setViewedVisit(finishedVisits.find((v) => v.id === e.target.value) || null)}
+                  >
+                    {finishedVisits.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.brandName} — {v.branchName} · {new Date(v.completedAt || v.startedAt).toLocaleDateString('fa-IR')}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="bi-chips">
+                  <span className="bi-chip">
+                    {reportVisit.status === 'APPROVED' ? 'تأییدشده' : 'در انتظار تأیید'}
+                  </span>
+                  <span className="bi-chip">
+                    {new Date(reportVisit.completedAt || reportVisit.startedAt).toLocaleDateString('fa-IR')}
+                  </span>
+                </div>
+              </div>
             </div>
           )}
           {viewMode === 'REPORT' && reportVisit && reportVisit.status === 'SUBMITTED' && (

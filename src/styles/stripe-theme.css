@@ -974,7 +974,8 @@ body,
   justify-content: flex-start; /* right side in RTL */
   align-items: center;
   padding: 14px 24px 0;
-  max-width: 1220px;
+  max-width: 1320px;
+  width: 100%;
   margin: 0 auto;
 }
 .top-nav-back-btn {
