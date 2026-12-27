@@ -199,6 +199,39 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const firstName = currentUserName?.trim() || '';
   const roleTitle = ROLE_LABEL[currentUserRole as Role] || currentUserRole;
 
+  const isMaleName = (name: string): boolean => {
+    const n = name.trim().toLowerCase();
+    if (!n) return false;
+    const first = n.split(/[\s_-]+/)[0];
+    const maleTokens = [
+      'mohamad', 'mohammad', 'muhammad', 'mohamed', 'reza', 'ali', 'amir', 'hossein', 'hussain',
+      'mehdi', 'mahdi', 'miad', 'nima', 'saeed', 'said', 'farhad', 'arash', 'babak', 'kaveh',
+      'pooya', 'pouya', 'milad', 'hamid', 'majid', 'vahid', 'ramin', 'sina', 'saman', 'ahmad',
+      'morteza', 'mostafa', 'mojtaba', 'yaser', 'iman', 'erfan', 'parsa', 'kian', 'kamran',
+      'bahram', 'dariush', 'masoud', 'mansour', 'farid', 'farzad', 'shahram', 'shahin', 'sasan',
+      'sohrab', 'peyman', 'hadi', 'javad', 'kazem', 'karim', 'nasser', 'naser', 'yousef', 'esmaeil',
+      'ebrahim', 'sadegh', 'akbar', 'asghar', 'behzad', 'bijan', 'pedram', 'hamed', 'davoud',
+      'rasoul', 'rahim', 'salar', 'shervin', 'saleh', 'aref', 'adel', 'mehran', 'matin', 'nader',
+      'navid', 'hooman', 'yasin', 'omid', 'ashkan', 'arman', 'armin', 'behnam', 'behrad', 'soroush',
+      'siavash', 'keyvan', 'koosha', 'danial', 'daniel', 'iliya', 'parsa', 'taha', 'arian',
+      'محمد', 'رضا', 'علی', 'امیر', 'حسین', 'مهدی', 'میعاد', 'نیما', 'سعید', 'فرهاد', 'آرش',
+      'بابک', 'کاوه', 'پویا', 'میلاد', 'حمید', 'مجید', 'وحید', 'رامین', 'سینا', 'سامان', 'احمد',
+      'مرتضی', 'مصطفی', 'مجتبی', 'یاسر', 'ایمان', 'عرفان', 'پارسا', 'کیان', 'کامران', 'بهرام',
+      'داریوش', 'مسعود', 'منصور', 'فرید', 'فرزاد', 'شهرام', 'شاهین', 'ساسان', 'سهراب', 'پیمان',
+      'هادی', 'جواد', 'کاظم', 'کریم', 'ناصر', 'قاسم', 'یوسف', 'اسماعیل', 'ابراهیم', 'داوود',
+      'صادق', 'اکبر', 'اصغر', 'بهزاد', 'بیژن', 'پدرام', 'حامد', 'رسول', 'رحیم', 'سالار', 'شروین',
+      'صالح', 'عارف', 'عادل', 'مهران', 'متین', 'نادر', 'نوید', 'هومن', 'یاسین', 'امید', 'اشکان',
+      'آرمان', 'آرمین', 'بهنام', 'بهراد', 'سروش', 'سیاوش', 'کیوان', 'کوشا', 'دانیال', 'آرین', 'طاها',
+    ];
+    return maleTokens.some((t) => first.startsWith(t) || n.startsWith(t));
+  };
+  const [heroSrc, setHeroSrc] = useState<string>(() =>
+    isMaleName(firstName) ? '/images/retail-hero-male.jpg' : '/images/retail-hero.jpg'
+  );
+  React.useEffect(() => {
+    setHeroSrc(isMaleName(firstName) ? '/images/retail-hero-male.jpg' : '/images/retail-hero.jpg');
+  }, [firstName]);
+
   return (
     <div className="home">
       <img
@@ -211,10 +244,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* 1. Dark Navy Hero Banner with Retail Consultant Photo (Matching Mockup) */}
       <header className="home-hero">
         <img
-          src="/images/retail-hero.jpg"
+          src={heroSrc}
           alt=""
           aria-hidden="true"
           className="home-hero__img"
+          onError={() => {
+            if (heroSrc !== '/images/retail-hero.jpg') setHeroSrc('/images/retail-hero.jpg');
+          }}
         />
         <div className="home-hero__scrim" aria-hidden="true" />
         <div className="home-hero__content">

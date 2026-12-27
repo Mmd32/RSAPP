@@ -285,8 +285,10 @@ body,
 /* Dark Navy Hero Banner with Left Retail Consultant Photo */
 .home-hero {
   position: relative;
-  border-radius: var(--st-radius-lg);
+  border-radius: 24px;
   overflow: hidden;
+  isolation: isolate;
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
   background: var(--st-navy);
   min-height: 196px;
   display: flex;
@@ -303,6 +305,8 @@ body,
   height: 100%;
   object-fit: cover;
   object-position: 28% 18%;
+  border-top-left-radius: 24px;
+  border-bottom-left-radius: 24px;
   pointer-events: none;
 }
 .home-hero__scrim {
