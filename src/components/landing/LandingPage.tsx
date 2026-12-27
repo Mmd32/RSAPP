@@ -261,7 +261,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             )}
           </div>
           <h1 className="home-hero__title">
-            {firstName ? `سلام، ${firstName}` : 'داشبورد ارزیابی تجربه مشتری'}
+            {firstName ? (
+              <>
+                سلام، <bdi>{firstName}</bdi>
+              </>
+            ) : (
+              'داشبورد ارزیابی تجربه مشتری'
+            )}
           </h1>
           <p className="home-hero__sub">
             {canOpenReports

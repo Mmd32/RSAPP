@@ -276,10 +276,10 @@ body,
   backdrop-filter: none !important;
 }
 
-/* --- SUPERVISOR DASHBOARD (Screen 1 Exact Layout) ------------------------ */
+/* --- SUPERVISOR DASHBOARD (Unified BI Layout) ---------------------------- */
 .home {
-  max-width: 1220px !important;
-  padding: 20px 26px 80px !important;
+  max-width: 1320px !important;
+  padding: 20px 24px 64px !important;
 }
 
 /* Dark Navy Hero Banner with Left Retail Consultant Photo */
@@ -379,32 +379,73 @@ body,
 /* 4-Column KPI Row with Donut Ring on Card 1 */
 .home-kpis {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px !important;
+  grid-template-columns: 1.25fr repeat(3, minmax(0, 1fr));
+  gap: 12px !important;
   margin-bottom: 20px !important;
 }
 .home-kpi {
-  padding: 16px 18px !important;
-  text-align: center;
+  position: relative;
+  overflow: hidden;
+  min-height: 118px;
+  padding: 14px 16px !important;
+  text-align: right;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 6px;
+  border-radius: 12px !important;
+  border: 1px solid #D0DFE9 !important;
+  background: #FBFDFE !important;
+  box-shadow: 0 2px 7px rgba(33, 73, 93, 0.03) !important;
   transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease !important;
 }
 .home-kpi--featured {
-  border-top: 3px solid var(--st-sky-pill) !important;
+  background: #173A54 !important;
+  border-color: #173A54 !important;
+  color: #FFFFFF !important;
+}
+.home-kpi--featured::after {
+  content: "";
+  position: absolute;
+  left: -42px;
+  bottom: -66px;
+  width: 175px;
+  height: 175px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 50%;
+  box-shadow: 0 0 0 18px rgba(255, 255, 255, 0.04), 0 0 0 36px rgba(255, 255, 255, 0.03);
+  pointer-events: none;
+}
+.home-kpi--featured .home-kpi__label {
+  color: #B8D7E7 !important;
+}
+.home-kpi--featured .home-kpi__value {
+  color: #FFFFFF !important;
+}
+.home-kpi--featured .home-kpi__hint {
+  color: #A5CDDF !important;
+}
+.home-kpi--featured .ic-badge {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #87D4F0 !important;
+}
+.home-kpi--featured svg circle:first-child {
+  stroke: rgba(255, 255, 255, 0.18) !important;
+}
+.home-kpi--featured svg circle:last-child {
+  stroke: #6AB8DE !important;
 }
 .home-kpi.is-interactive:hover {
-  border-color: rgba(0, 167, 242, 0.45) !important;
-  box-shadow: var(--st-shadow-md) !important;
+  border-color: #2789B5 !important;
+  box-shadow: 0 6px 16px rgba(23, 58, 84, 0.09) !important;
   transform: translateY(-2px);
 }
 .home-kpi__ring-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
-  margin: 8px 0 4px;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 2px;
 }
 .home-kpi__value {
   font-size: 32px !important;
