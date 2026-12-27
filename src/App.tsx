@@ -423,6 +423,7 @@ export const App: React.FC = () => {
   const [toolsDropdownOpen, setToolsDropdownOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
+  const [archiveInitialStatus, setArchiveInitialStatus] = useState<'ALL' | 'IN_PROGRESS' | 'SUBMITTED' | 'APPROVED' | 'REVISION_REQUESTED'>('ALL');
 
   const viewHistoryRef = useRef<ViewMode[]>([]);
 
@@ -1480,7 +1481,10 @@ export const App: React.FC = () => {
       {/* 1. Modern Collapsible Sidebar (Linear × Apple Style) */}
       <AppSidebar
         viewMode={viewMode}
-        onSelectViewMode={setViewMode}
+        onSelectViewMode={(mode) => {
+          if (mode === 'ARCHIVE') setArchiveInitialStatus('ALL');
+          setViewMode(mode);
+        }}
         activeSession={activeSession}
         actionsCount={actions.length}
         themeMode={themeMode}
@@ -1730,7 +1734,10 @@ export const App: React.FC = () => {
             canReview={can.review}
             onOpenVisit={handleOpenArchivedVisit}
             onEditVisit={can.fieldWork && can.review ? handleEditVisit : undefined}
-            onOpenArchive={() => setViewMode('ARCHIVE')}
+            onOpenArchive={(status = 'ALL') => {
+              setArchiveInitialStatus(status);
+              setViewMode('ARCHIVE');
+            }}
             onOpenBusiness={can.reports ? () => setViewMode('BUSINESS') : undefined}
             onOpenReview={can.review ? () => setViewMode('SUPERVISOR') : undefined}
             onStartNewAudit={() => setViewMode('WIZARD')}
@@ -2206,6 +2213,7 @@ export const App: React.FC = () => {
               onOpenVisit={handleOpenArchivedVisit}
               onEditVisit={can.fieldWork && can.review ? handleEditVisit : undefined}
               canViewReports={can.reports}
+              initialStatusFilter={archiveInitialStatus}
             />
           )}
 

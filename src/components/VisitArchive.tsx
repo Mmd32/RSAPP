@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { VisitSession, VisitStatus } from '../types';
 import { visitProgress, visitFrictionCount } from '../services/visitService';
 import { computeStoreFrictionRate } from '../engine/frModel';
@@ -27,6 +27,8 @@ interface VisitArchiveProps {
   onEditVisit?: (visit: VisitSession) => void;
   /** Without report access a finished questionnaire is listed but not opened, and no score is shown. */
   canViewReports?: boolean;
+  /** Optional initial status filter (e.g. 'APPROVED' when opened from the dashboard KPI). */
+  initialStatusFilter?: VisitStatus | 'ALL';
 }
 
 const STATUS_LABELS: Record<VisitStatus, string> = {
@@ -69,9 +71,13 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
   onOpenVisit,
   onEditVisit,
   canViewReports = true,
+  initialStatusFilter = 'ALL',
 }) => {
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<VisitStatus | 'ALL'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<VisitStatus | 'ALL'>(initialStatusFilter);
+  useEffect(() => {
+    setStatusFilter(initialStatusFilter);
+  }, [initialStatusFilter]);
   const [brandFilter, setBrandFilter] = useState<string>('ALL');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
 

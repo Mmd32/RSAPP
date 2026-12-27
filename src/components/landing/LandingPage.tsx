@@ -23,7 +23,7 @@ import {
   RotateCcw,
   ChevronLeft,
 } from 'lucide-react';
-import { VisitSession, UserRole } from '../../types';
+import { VisitSession, VisitStatus, UserRole } from '../../types';
 import { ROLE_LABEL, Role } from '../../auth/roles';
 import { faDate, faDigits, groupLabel } from '../../utils/format';
 import {
@@ -54,7 +54,7 @@ interface LandingPageProps {
   onOpenActions: () => void;
   onOpenVisit?: (visit: VisitSession) => void;
   onEditVisit?: (visit: VisitSession) => void;
-  onOpenArchive?: () => void;
+  onOpenArchive?: (status?: VisitStatus | 'ALL') => void;
   onOpenBusiness?: () => void;
   onOpenReview?: () => void;
   canOpenReports?: boolean;
@@ -324,7 +324,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <button
             type="button"
             className="home-kpi is-interactive"
-            onClick={onOpenArchive}
+            onClick={() => onOpenArchive?.('APPROVED')}
             disabled={!onOpenArchive}
           >
             <div className="home-kpi__top">
@@ -464,7 +464,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <ChevronLeft size={18} className="quick-hcard__chevron" />
             </button>
             {onOpenArchive && (
-              <button type="button" className="quick-hcard" onClick={onOpenArchive}>
+              <button type="button" className="quick-hcard" onClick={() => onOpenArchive('ALL')}>
                 <div className="quick-hcard__main">
                   <span className="ic-badge is-lg" data-tone="violet">
                     <Archive size={20} />
@@ -525,7 +525,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </div>
           {onOpenArchive && visits.length > 0 && (
-            <button type="button" className="home-link" onClick={onOpenArchive}>
+            <button type="button" className="home-link" onClick={() => onOpenArchive('ALL')}>
               <span>همه ({faDigits(visits.length)})</span>
               <ChevronLeft size={14} />
             </button>
