@@ -959,19 +959,19 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
               {assessmentType === 'STORE' ? (
                 <div className="wizard-sector-grid">
                   {([
-                    { code: 'Fashion', label: 'پوشاک', Icon: Shirt },
-                    { code: 'Shoe_Bag', label: 'کیف و کفش', Icon: ShoppingBag },
-                    { code: 'Watch_Jewelry', label: 'ساعت، طلا، نقره و جواهرات', Icon: Gem },
-                    { code: 'FMCG', label: 'کالاهای تندگردش (سوپرمارکت و هایپرمارکت)', Icon: ShoppingCart },
-                    { code: 'F_B', label: 'رستوران و کافه', Icon: UtensilsCrossed },
-                    { code: 'Hardware', label: 'فروشگاه سخت‌افزار و ابزارآلات', Icon: Hammer },
-                    { code: 'Homeware', label: 'لوازم خانگی', Icon: Sofa },
-                    { code: 'Beauty_Cosmetics', label: 'آرایشی و زیبایی', Icon: Sparkles },
-                    { code: 'Electronics', label: 'الکترونیک و دیجیتال', Icon: Smartphone },
-                    { code: 'Entertainment', label: 'سرگرمی و اسباب‌بازی', Icon: Gamepad2 },
-                    { code: 'Sports', label: 'فروشگاه کالای ورزشی', Icon: Dumbbell },
-                    { code: 'Specialty', label: 'فروشگاه‌های تخصصی', Icon: Store },
-                    { code: 'Services', label: 'فروشگاه خدماتی', Icon: Handshake },
+                    { code: 'Fashion', label: 'پوشاک', Icon: Shirt, photo: '/images/sector-fashion.jpg' },
+                    { code: 'Shoe_Bag', label: 'کیف و کفش', Icon: ShoppingBag, photo: '/images/sector-shoe-bag.jpg' },
+                    { code: 'Watch_Jewelry', label: 'ساعت، طلا، نقره و جواهرات', Icon: Gem, photo: '/images/sector-watch-jewelry.jpg' },
+                    { code: 'FMCG', label: 'کالاهای تندگردش (سوپرمارکت و هایپرمارکت)', Icon: ShoppingCart, photo: undefined },
+                    { code: 'F_B', label: 'رستوران و کافه', Icon: UtensilsCrossed, photo: undefined },
+                    { code: 'Hardware', label: 'فروشگاه سخت‌افزار و ابزارآلات', Icon: Hammer, photo: undefined },
+                    { code: 'Homeware', label: 'لوازم خانگی', Icon: Sofa, photo: '/images/sector-homeware.jpg' },
+                    { code: 'Beauty_Cosmetics', label: 'آرایشی و زیبایی', Icon: Sparkles, photo: undefined },
+                    { code: 'Electronics', label: 'الکترونیک و دیجیتال', Icon: Smartphone, photo: undefined },
+                    { code: 'Entertainment', label: 'سرگرمی و اسباب‌بازی', Icon: Gamepad2, photo: undefined },
+                    { code: 'Sports', label: 'فروشگاه کالای ورزشی', Icon: Dumbbell, photo: undefined },
+                    { code: 'Specialty', label: 'فروشگاه‌های تخصصی', Icon: Store, photo: undefined },
+                    { code: 'Services', label: 'فروشگاه خدماتی', Icon: Handshake, photo: '/images/sector-services.jpg' },
                   ] as const).map((bt) => {
                     const isSelected = businessType === bt.code;
                     const Icon = bt.Icon;
@@ -981,14 +981,18 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
                         type="button"
                         onClick={() => setBusinessType(bt.code as BusinessTypeCode)}
                         aria-pressed={isSelected}
-                        className={`wizard-sector-card ${isSelected ? 'is-selected' : ''}`}
+                        className={`wizard-sector-card ${bt.photo ? 'wizard-sector-card--photo' : ''} ${isSelected ? 'is-selected' : ''}`}
                       >
                         <span className="wizard-sector-card__radio" aria-hidden="true">
                           {isSelected && <Check size={12} strokeWidth={3} />}
                         </span>
-                        <span className="wizard-sector-card__icon" aria-hidden="true">
-                          <Icon size={24} strokeWidth={1.75} />
-                        </span>
+                        {bt.photo ? (
+                          <img src={bt.photo} alt="" className="wizard-sector-card__img" />
+                        ) : (
+                          <span className="wizard-sector-card__icon" aria-hidden="true">
+                            <Icon size={26} strokeWidth={1.75} />
+                          </span>
+                        )}
                         <span className="wizard-sector-card__label">{bt.label}</span>
                       </button>
                     );
