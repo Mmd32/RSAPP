@@ -31,7 +31,7 @@ import { RS_LOGO_DATA_URI } from '../assets/rsLogoData';
 
 const BRAND_BLUE = '00A7F2';
 const GREY = '64748B';
-const INK = '16213E';
+const INK = '1D2E42';
 const BLUE = '007DAA';
 const FONT = 'Vazirmatn';
 
@@ -244,9 +244,7 @@ function radar(
   const map = zoneRateMap(rate);
   const labels = ZONES.map((z) => {
     const p = faDigits(Math.round((map[z]?.rate || 0) * 100));
-    return compactLabels
-      ? `${ZONE_FA[z]}\n٪${p}`
-      : `${ZONE_FA[z]}\n${ZONE_EN[z]} · ٪${p}`;
+    return `${ZONE_FA[z]}\n٪${p}`;
   });
   slide.addChart(
     pptx.charts.RADAR,
@@ -1527,6 +1525,7 @@ async function polishPptxXml(rawBuffer: ArrayBuffer): Promise<Blob> {
         .replace(/<a:latin typeface="[^"]*"[^>]*\/>/g, fontTriple)
         .replace(/lang="en-US"/g, 'lang="fa-IR"');
 
+      // Clean Persian BiDi ordering on bar labels when chart has many categories
       if (xml.includes('<c:radarChart>')) {
         // 1. Use filled radar style with a subtle 22% translucent brand-blue polygon fill + crisp outline.
         xml = xml.replace('<c:radarStyle val="marker"/>', '<c:radarStyle val="filled"/>');

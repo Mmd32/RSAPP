@@ -116,8 +116,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           {!isCollapsed ? (
             <div className="sidebar-brand-full">
               <RetailSolutionsLogo
-                variant={themeMode === 'dark' ? 'dark' : 'light'}
-                colorScheme={themeMode}
+                variant="dark"
+                colorScheme="dark"
                 size="md"
                 showSubbrand={true}
               />
@@ -129,7 +129,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             >
               <RetailSolutionsLogo
                 variant="compact"
-                colorScheme={themeMode}
+                colorScheme="dark"
                 size="xs"
               />
             </div>

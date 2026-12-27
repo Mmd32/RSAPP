@@ -208,63 +208,41 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         className="home-watermark"
       />
 
-      {/* 1. Asymmetric Editorial Header with subtle RS open-square motif */}
-      <header className="home-head home-head--motif">
-        <svg
-          className="home-head__motif"
-          viewBox="0 0 120 120"
-          fill="none"
+      {/* 1. Dark Navy Hero Banner with Retail Consultant Photo (Matching Mockup) */}
+      <header className="home-hero">
+        <img
+          src="/images/retail-hero.jpg"
+          alt=""
           aria-hidden="true"
-        >
-          <path
-            d="M84 32V16H16V104H84V88"
-            stroke="#00A7F2"
-            strokeWidth="4"
-            strokeLinecap="square"
-          />
-          <rect x="44" y="44" width="48" height="32" rx="4" stroke="#00A7F2" strokeWidth="1.5" strokeDasharray="4 4" />
-        </svg>
-        <div className="home-head__intro">
-          <div className="home-meta-row">
-            <span className="home-role-tag">{roleTitle}</span>
+          className="home-hero__img"
+        />
+        <div className="home-hero__scrim" aria-hidden="true" />
+        <div className="home-hero__content">
+          <div className="home-hero__meta">
+            {roleTitle}
             {canOpenReports && stats.brandsCount > 0 && (
-              <>
-                <span className="home-meta-sep" aria-hidden="true">·</span>
-                <span className="home-scope">
-                  {faDigits(stats.brandsCount)} برند فعال و {faDigits(savedStoresCount)} شعبه ثبت‌شده
-                </span>
-              </>
+              <> · {faDigits(stats.brandsCount)} برند فعال · {faDigits(savedStoresCount)} شعبه ثبت‌شده</>
             )}
           </div>
-          <div className="home-greeting-row">
-            <span className="home-avatar-badge" aria-hidden="true">
-              {firstName ? firstName.trim().slice(0, 1) : 'RS'}
-            </span>
-            <h1 className="home-title">
-              {firstName ? `سلام، ${firstName}` : 'میز کار ارزیابی تجربه مشتری'}
-            </h1>
-          </div>
-          <p className="home-subtitle">
+          <h1 className="home-hero__title">
+            {firstName ? `سلام، ${firstName}` : 'داشبورد ارزیابی تجربه مشتری'}
+          </h1>
+          <p className="home-hero__sub">
             {canOpenReports
-              ? 'پایش لحظه‌ای نرخ اصطکاک شعب، کنترل کیفیت پرسشنامه‌های میدانی و خروجی گزارش‌های مدیریتی'
-              : 'ثبت مشاهدات میدانی، تکمیل پرسشنامه‌های باز و ارسال مستقیم برای بازبینی سرپرست'}
+              ? 'پایش نرخ اصطکاک شعب و مدیریت ارزیابی تجربه مشتری'
+              : 'ثبت مشاهدات میدانی، تکمیل پرسشنامه‌های باز و ارسال برای بازبینی سرپرست'}
           </p>
-        </div>
-
-        <div className="home-head__side">
-          <div className="home-actions">
-            {canOpenReports && onOpenBusiness && (
-              <button type="button" className="btn-secondary home-cta-secondary" onClick={onOpenBusiness}>
-                <span className="ic-inline" data-tone="blue">
-                  <Building2 size={17} />
-                </span>
-                <span>گزارش کل کسب‌وکار</span>
-              </button>
-            )}
+          <div className="home-hero__actions">
             {canStartAudit && (
-              <button type="button" className="btn-primary home-cta-primary" onClick={onStartNewAudit}>
+              <button type="button" className="btn-primary" onClick={onStartNewAudit}>
                 <PlusCircle size={17} />
                 <span>شروع بازدید جدید</span>
+              </button>
+            )}
+            {canOpenReports && onOpenBusiness && (
+              <button type="button" className="home-hero__btn-ghost" onClick={onOpenBusiness}>
+                <BarChart3 size={17} />
+                <span>گزارش کل کسب‌وکار</span>
               </button>
             )}
           </div>
@@ -302,16 +280,40 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* 3. Operational Pulse Ribbon (4 Semantic KPI Cells) */}
       {canOpenReports ? (
         <div className="home-kpis" role="region" aria-label="شاخص‌های کلیدی عملیات">
-          <div className="home-kpi">
+          <div className="home-kpi home-kpi--featured">
             <div className="home-kpi__top">
               <span className="home-kpi__label">نرخ اصطکاک کل</span>
               <span className="ic-badge" data-tone="blue">
                 <Activity size={17} />
               </span>
             </div>
-            <span className="home-kpi__value">
-              {stats.overall.total.indicators > 0 ? faRate(stats.overall.total.rate) : '—'}
-            </span>
+            <div className="home-kpi__ring-row">
+              <span className="home-kpi__value">
+                {stats.overall.total.indicators > 0 ? faRate(stats.overall.total.rate) : '—'}
+              </span>
+              {stats.overall.total.indicators > 0 && (() => {
+                const pct = Math.min(100, Math.round(stats.overall.total.rate * 100));
+                const r = 17;
+                const c = 2 * Math.PI * r;
+                return (
+                  <svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true">
+                    <circle cx="21" cy="21" r={r} fill="none" stroke="#E2E8F0" strokeWidth="5" />
+                    <circle
+                      cx="21"
+                      cy="21"
+                      r={r}
+                      fill="none"
+                      stroke="#6AB8DE"
+                      strokeWidth="5"
+                      strokeDasharray={c}
+                      strokeDashoffset={c - (pct / 100) * c}
+                      strokeLinecap="round"
+                      transform="rotate(-90 21 21)"
+                    />
+                  </svg>
+                );
+              })()}
+            </div>
             <span className="home-kpi__hint">
               {stats.overall.total.indicators > 0
                 ? `${faDigits(stats.overall.total.frictions)} اصطکاک ثبت‌شده در شعب نهایی`
@@ -432,100 +434,76 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       )}
 
-      {/* 4. Quick Access Strip with live data-driven Micro-UI visuals */}
+      {/* 4. 2×2 Quick Access Cards (Exact Mockup Match) */}
       {canOpenReports && (
-        <section className="home-panel home-quick-strip" aria-label="دسترسی سریع">
-          <div className="home-panel__head">
-            <h2 className="home-panel__title">دسترسی سریع</h2>
-          </div>
-          <div className="home-quick-row">
+        <section aria-label="دسترسی سریع">
+          <h2 className="home-section-label">دسترسی سریع</h2>
+          <div className="home-quick-2x2">
             {onOpenBusiness && (
-              <button type="button" className="quick-tile quick-tile--micro" onClick={onOpenBusiness}>
-                <div className="quick-tile__top">
-                  <span className="ic-badge" data-tone="blue">
-                    <Building2 size={17} />
+              <button type="button" className="quick-hcard" onClick={onOpenBusiness}>
+                <div className="quick-hcard__main">
+                  <span className="ic-badge is-lg" data-tone="blue">
+                    <BarChart3 size={20} />
                   </span>
-                  <div className="micro-bars" aria-hidden="true">
-                    {stats.miniBars.map((h, i) => (
-                      <span key={i} style={{ height: `${h}%` }} />
-                    ))}
+                  <div>
+                    <span className="quick-hcard__title">گزارش کسب‌وکار</span>
+                    <span className="quick-hcard__sub">{faDigits(stats.brandsCount)} برند فعال · خروجی پاورپوینت</span>
                   </div>
                 </div>
-                <span className="quick-tile__title">گزارش کسب‌وکار</span>
-                <span className="quick-tile__sub">{faDigits(stats.brandsCount)} برند فعال · خروجی پاورپوینت</span>
+                <ChevronLeft size={18} className="quick-hcard__chevron" />
               </button>
             )}
-            <button type="button" className="quick-tile quick-tile--micro" onClick={onOpenReport}>
-              <div className="quick-tile__top">
-                <span className="ic-badge" data-tone="indigo">
-                  <BarChart3 size={17} />
-                </span>
-                <svg className="micro-radar" viewBox="0 0 40 40" aria-hidden="true">
-                  <polygon
-                    points="20,4 35.2,15.1 29.4,32.9 10.6,32.9 4.8,15.1"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeOpacity="0.18"
-                    strokeWidth="1"
-                  />
-                  <polygon
-                    points={stats.radarPoints}
-                    fill="rgba(0, 167, 242, 0.22)"
-                    stroke="#00A7F2"
-                    strokeWidth="1.5"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+            <button type="button" className="quick-hcard" onClick={onOpenReport}>
+              <div className="quick-hcard__main">
+                <img src="/images/loc-mall.jpg" alt="" className="quick-hcard__thumb" />
+                <div>
+                  <span className="quick-hcard__title">گزارش فروشگاه ۳۶۰</span>
+                  <span className="quick-hcard__sub">نمودار عنکبوتی و خروجی اکسل</span>
+                </div>
               </div>
-              <span className="quick-tile__title">گزارش فروشگاه ۳۶۰</span>
-              <span className="quick-tile__sub">نمودار عنکبوتی و خروجی اکسل</span>
+              <ChevronLeft size={18} className="quick-hcard__chevron" />
             </button>
             {onOpenArchive && (
-              <button type="button" className="quick-tile quick-tile--micro" onClick={onOpenArchive}>
-                <div className="quick-tile__top">
-                  <span className="ic-badge" data-tone="violet">
-                    <Archive size={17} />
+              <button type="button" className="quick-hcard" onClick={onOpenArchive}>
+                <div className="quick-hcard__main">
+                  <span className="ic-badge is-lg" data-tone="violet">
+                    <Archive size={20} />
                   </span>
-                  <div className="micro-progress" aria-hidden="true">
-                    <span
-                      style={{
-                        width: `${visits.length ? Math.round((stats.approved / visits.length) * 100) : 0}%`,
-                      }}
-                    />
+                  <div>
+                    <span className="quick-hcard__title">بایگانی و ویرایش</span>
+                    <span className="quick-hcard__sub">
+                      {faDigits(visits.length)} پرسشنامه · {faDigits(stats.approved)} تأییدشده
+                    </span>
                   </div>
                 </div>
-                <span className="quick-tile__title">بایگانی و ویرایش</span>
-                <span className="quick-tile__sub">
-                  {faDigits(visits.length)} پرسشنامه · {faDigits(stats.approved)} تأییدشده
-                </span>
+                <ChevronLeft size={18} className="quick-hcard__chevron" />
               </button>
             )}
             {onOpenBrands ? (
-              <button type="button" className="quick-tile quick-tile--micro" onClick={onOpenBrands}>
-                <div className="quick-tile__top">
-                  <span className="ic-badge" data-tone="sky">
-                    <Briefcase size={17} />
+              <button type="button" className="quick-hcard" onClick={onOpenBrands}>
+                <div className="quick-hcard__main">
+                  <span className="ic-badge is-lg" data-tone="sky">
+                    <Briefcase size={20} />
                   </span>
-                  <div className="micro-avatars" aria-hidden="true">
-                    {(stats.brandInitials.length ? stats.brandInitials : ['R', 'S']).map((ch, i) => (
-                      <span key={i} className="micro-avatar">
-                        {ch}
-                      </span>
-                    ))}
+                  <div>
+                    <span className="quick-hcard__title">مدیریت برندها</span>
+                    <span className="quick-hcard__sub">{faDigits(savedStoresCount)} شعبه ثبت‌شده</span>
                   </div>
                 </div>
-                <span className="quick-tile__title">مدیریت برندها</span>
-                <span className="quick-tile__sub">{faDigits(savedStoresCount)} شعبه ثبت‌شده</span>
+                <ChevronLeft size={18} className="quick-hcard__chevron" />
               </button>
             ) : onOpenCatalog ? (
-              <button type="button" className="quick-tile quick-tile--micro" onClick={onOpenCatalog}>
-                <div className="quick-tile__top">
-                  <span className="ic-badge" data-tone="amber">
-                    <Database size={17} />
+              <button type="button" className="quick-hcard" onClick={onOpenCatalog}>
+                <div className="quick-hcard__main">
+                  <span className="ic-badge is-lg" data-tone="amber">
+                    <Database size={20} />
                   </span>
+                  <div>
+                    <span className="quick-hcard__title">بانک شاخص‌ها</span>
+                    <span className="quick-hcard__sub">مدیریت سوالات چک‌لیست</span>
+                  </div>
                 </div>
-                <span className="quick-tile__title">بانک شاخص‌ها</span>
-                <span className="quick-tile__sub">مدیریت سوالات چک‌لیست</span>
+                <ChevronLeft size={18} className="quick-hcard__chevron" />
               </button>
             ) : null}
           </div>

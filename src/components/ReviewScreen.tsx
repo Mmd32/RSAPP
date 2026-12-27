@@ -7,7 +7,6 @@ import { faDigits } from '../utils/format';
 const PROBLEM_PREVIEW = 12;
 import { AlertCircle, CheckCircle2, AlertTriangle, ArrowRight, Send, Camera, FileText } from 'lucide-react';
 import { DESCRIPTIONS_REQUIRED, PHOTOS_REQUIRED } from '../config/policy';
-import { StatCard, StatRow } from './ui/StatCard';
 
 interface ReviewScreenProps {
   indicators: Indicator[];
@@ -84,50 +83,89 @@ export const ReviewScreen: React.FC<ReviewScreenProps> = ({
     else onSubmitVisit();
   };
 
+  const ringRadius = 30;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference - (completionPercent / 100) * ringCircumference;
+
   return (
-    <div style={{ maxWidth: 680, margin: '20px auto', padding: '0 16px 40px' }}>
-      <div className="glass-panel" style={{ padding: 24 }}>
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+    <div className="review-page">
+      {/* Dark Navy Hero Progress Banner (Exact Mockup Match) */}
+      <div className="review-hero">
+        <div className="review-hero__right">
+          <svg width="78" height="78" viewBox="0 0 78 78" aria-hidden="true" style={{ flexShrink: 0 }}>
+            <circle cx="39" cy="39" r={ringRadius} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="7" />
+            <circle
+              cx="39"
+              cy="39"
+              r={ringRadius}
+              fill="none"
+              stroke={canSubmit ? "#34D399" : "#6AB8DE"}
+              strokeWidth="7"
+              strokeDasharray={ringCircumference}
+              strokeDashoffset={ringOffset}
+              strokeLinecap="round"
+              transform="rotate(-90 39 39)"
+            />
+            <text x="39" y="38" textAnchor="middle" fill="#FFFFFF" fontSize="15" fontWeight="800" fontFamily="Vazirmatn">
+              ٪{faDigits(completionPercent)}
+            </text>
+            <text x="39" y="51" textAnchor="middle" fill="rgba(226,235,245,0.72)" fontSize="8.5" fontFamily="Vazirmatn">
+              تکمیل کل
+            </text>
+          </svg>
           <div>
-            <h2 style={{ fontSize: 20, fontWeight: 700 }}>مرور و کنترل کیفیت چک‌لیست</h2>
-            <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-              بررسی پوشش ارزیابی، اصطکاک‌ها و اعتبارسنجی الزامات قبل از ارسال به سرپرست
+            <h2 className="review-hero__title">پیشرفت کلی ارزیابی</h2>
+            <p className="review-hero__sub">
+              {faDigits(answeredCount)} از {faDigits(totalQuestions)} شاخص پاسخ‌داده‌شده
+            </p>
+            <p className="review-hero__sub" style={{ fontSize: 11.5, marginTop: 4, opacity: 0.8 }}>
+              {canSubmit
+                ? "تمامی الزامات تکمیل شده‌اند و فرم آمادهٔ ارسال نهایی است."
+                : "پس از تکمیل موارد باقی‌مانده، فرم برای کنترل نهایی آماده خواهد شد."}
             </p>
           </div>
-          <button type="button" className="btn-secondary" onClick={onBackToAudit} style={{ padding: '6px 12px' }}>
-            <ArrowRight size={16} />
+        </div>
+
+        <div className="review-hero__left">
+          <span style={{ fontSize: 12, fontWeight: 700, color: canSubmit ? "#6EE7B7" : "rgba(226,235,245,0.8)" }}>
+            {canSubmit ? "آمادهٔ ارسال نهایی" : `آماده ارسال نیست · ${faDigits(validationProblems.length)} مورد باقی‌مانده`}
+          </span>
+          <button type="button" className="btn-primary" onClick={onBackToAudit}>
             <span>ادامه ارزیابی</span>
+            <ArrowRight size={16} />
           </button>
         </div>
+      </div>
 
-        {/* Overall Completion Progress */}
-        <div style={{ background: 'var(--bg-input)', padding: 16, borderRadius: 'var(--rs-radius-card)', marginBottom: 20, border: '1px solid var(--border-subtle)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-main)' }}>درصد تکمیل کل:</span>
-            <span className="ltr-num" style={{ fontSize: 18, fontWeight: 800, color: completionPercent === 100 ? 'var(--rs-color-success)' : 'var(--rs-color-brand-cyan)' }}>
-              {completionPercent}%
-            </span>
-          </div>
-          <div className="progress-bar-bg" style={{ height: 10 }}>
-            <div
-              className="progress-bar-fill"
-              style={{
-                width: `${completionPercent}%`,
-                background: completionPercent === 100 ? 'var(--rs-color-success)' : 'var(--rs-color-brand-cyan)',
-              }}
-            />
-          </div>
+      {/* 6 Compact Status Cards */}
+      <div className="review-stats-6">
+        <div className="review-stat">
+          <span className="review-stat__label">پاسخ‌داده‌شده</span>
+          <span className="review-stat__value">{faDigits(answeredCount)}</span>
         </div>
+        <div className={`review-stat ${missingCount > 0 ? "is-alarm" : ""}`}>
+          <span className="review-stat__label">بی‌پاسخ</span>
+          <span className="review-stat__value">{faDigits(missingCount)}</span>
+        </div>
+        <div className="review-stat">
+          <span className="review-stat__label">اصطکاک‌ها</span>
+          <span className="review-stat__value">{faDigits(frictionCount)}</span>
+        </div>
+        <div className="review-stat">
+          <span className="review-stat__label">غیرقابل بررسی</span>
+          <span className="review-stat__value">{faDigits(naCount)}</span>
+        </div>
+        <div className="review-stat">
+          <span className="review-stat__label">مدارک تصویری</span>
+          <span className="review-stat__value">{faDigits(totalPhotos)}</span>
+        </div>
+        <div className="review-stat">
+          <span className="review-stat__label">نشان‌دارها</span>
+          <span className="review-stat__value">{faDigits(flagCount)}</span>
+        </div>
+      </div>
 
-        <StatRow>
-          <StatCard label="پاسخ‌داده‌شده" value={faDigits(answeredCount)} />
-          <StatCard label="بی‌پاسخ" value={faDigits(missingCount)} tone={missingCount > 0 ? 'alarm' : 'default'} />
-          <StatCard label="اصطکاک‌ها" value={faDigits(frictionCount)} />
-          <StatCard label="غیرقابل بررسی" value={faDigits(naCount)} />
-          <StatCard label="مدارک تصویری" value={faDigits(totalPhotos)} />
-          <StatCard label="نشانه‌دارها" value={faDigits(flagCount)} />
-        </StatRow>
+      <div className="glass-panel" style={{ padding: 24 }}>
 
         {/* Validation Problems Section (Section 24: نیازمند تکمیل) */}
         {validationProblems.length > 0 ? (

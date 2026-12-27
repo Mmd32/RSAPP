@@ -429,32 +429,65 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
     'پیش‌نمایش فرم و تایید',
   ];
 
-  return (
-    <div className="wizard-shell" style={{ maxWidth: 680, margin: '16px auto', padding: '0 12px 64px' }}>
-      {/* Wizard Progress Header */}
-      <div className="glass-panel wizard-progress-card">
-        <div className="wizard-progress-top">
-          <span className="wizard-progress-label">
-            مرحله {faDigits(shownStep)} از {faDigits(totalSteps)}: {stepTitles[step - 1]}
-          </span>
-          <span className="wizard-progress-pct">
-            ٪{faDigits(Math.round((shownStep / totalSteps) * 100))}
-          </span>
-        </div>
-        <div className="progress-bar-bg" style={{ height: 6 }}>
-          <div className="progress-bar-fill" style={{ width: `${(shownStep / totalSteps) * 100}%` }} />
-        </div>
-        <div className="wizard-stepper-dots" aria-hidden="true">
-          {Array.from({ length: totalSteps }, (_, idx) => {
-            const num = idx + 1;
-            const cls = num < shownStep ? 'is-done' : num === shownStep ? 'is-active' : '';
-            return <span key={num} className={`wizard-step-dot ${cls}`} />;
-          })}
-        </div>
-      </div>
+  const railPhoto =
+    step === 3 ? '/images/loc-street.jpg' :
+    step === 4 || step === 5 ? '/images/loc-mall.jpg' :
+    '/images/retail-hero.jpg';
 
-      {/* Main Step Card */}
-      <div key={step} className="glass-panel wizard-step-card">
+  const visibleStepLabels = skipFacilities
+    ? [stepTitles[0], stepTitles[1], stepTitles[2], stepTitles[3], stepTitles[4], stepTitles[6]]
+    : stepTitles;
+
+  return (
+    <div className="wizard-split">
+      {/* Dark Navy Vertical Stepper Rail (Exact Mockup Match) */}
+      <aside className="wizard-rail" aria-label="مراحل ایجاد بازدید جدید">
+        <div className="wizard-rail__hero">
+          <img src={railPhoto} alt="" aria-hidden="true" />
+          <div className="wizard-rail__hero-scrim" aria-hidden="true" />
+          <div className="wizard-rail__hero-text">
+            <strong>{stepTitles[step - 1]}</strong>
+            <span>ایجاد بازدید جدید</span>
+          </div>
+        </div>
+        <div className="wizard-rail__body">
+          <div className="wizard-rail__meta">
+            <span>مسیر آماده‌سازی بازدید</span>
+            <span>{faDigits(shownStep)} از {faDigits(totalSteps)}</span>
+          </div>
+          <div className="wizard-rail__bar" aria-hidden="true">
+            <span style={{ width: `${(shownStep / totalSteps) * 100}%` }} />
+          </div>
+          <div className="wizard-rail__steps">
+            {visibleStepLabels.map((title, idx) => {
+              const num = idx + 1;
+              const isDone = num < shownStep;
+              const isActive = num === shownStep;
+              return (
+                <div
+                  key={title}
+                  className={`wizard-rail__step ${isDone ? 'is-done' : isActive ? 'is-active' : ''}`}
+                >
+                  <span className="wizard-rail__step-num">
+                    {isDone ? <Check size={13} /> : faDigits(num)}
+                  </span>
+                  <span>{title}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Step Card Column */}
+      <div className="wizard-main-col">
+        <div className="wizard-step-pill">
+          <span>●</span>
+          <span>مرحله {faDigits(shownStep)} از {faDigits(totalSteps)}</span>
+        </div>
+
+        {/* Main Step Card */}
+        <div key={step} className="glass-panel wizard-step-card">
         <div>
           {/* ================================================================ */}
           {/* STEP 1: STORE DIRECTORY / ASSESSMENT TYPE SELECTION */}
@@ -1041,30 +1074,31 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
                   </p>
                 </div>
               ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {storeFormatsFor(assessmentType === 'STORE' ? businessType : undefined).map((lc) => (
-                  <button
-                    key={lc.code}
-                    type="button"
-                    onClick={() => setLocationContext(lc.code as LocationContextCode)}
-                    style={{
-                      padding: '10px 12px',
-                      borderRadius: 'var(--rs-radius-control)',
-                      border: `1.5px solid ${locationContext === lc.code ? 'var(--rs-color-brand-cyan)' : 'var(--border-subtle)'}`,
-                      background: locationContext === lc.code ? 'rgba(0, 167, 242, 0.14)' : 'var(--theme-input-bg)',
-                      color: 'var(--theme-text-primary)',
-                      textAlign: 'right',
-                      cursor: 'pointer',
-                      transition: 'all 120ms ease',
-                    }}
-                  >
-                    <strong style={{ fontSize: 13, display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                      <span>{lc.label}</span>
-                      <span className="ltr-num" style={{ color: 'var(--rs-color-brand-cyan)' }}>{faDigits(formatCounts[lc.code] ?? 0)} شاخص</span>
-                    </strong>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{lc.desc}</span>
-                  </button>
-                ))}
+              <div className="wizard-loc-grid">
+                {storeFormatsFor(assessmentType === 'STORE' ? businessType : undefined).map((lc) => {
+                  const locImg =
+                    lc.code === 'STREET_STORE' ? '/images/loc-street.jpg' :
+                    lc.code === 'MALL_STORE' ? '/images/loc-mall.jpg' :
+                    lc.code === 'SHOP_IN_SHOP' ? '/images/loc-sis.jpg' :
+                    '/images/loc-kiosk.jpg';
+                  return (
+                    <button
+                      key={lc.code}
+                      type="button"
+                      onClick={() => setLocationContext(lc.code as LocationContextCode)}
+                      className={`wizard-loc-card ${locationContext === lc.code ? 'is-selected' : ''}`}
+                    >
+                      <img src={locImg} alt="" className="wizard-loc-card__img" />
+                      <div className="wizard-loc-card__body">
+                        <span className="wizard-loc-card__title">{lc.label}</span>
+                        <span className="wizard-loc-card__desc">{lc.desc}</span>
+                        <span className="wizard-loc-card__count">
+                          {faDigits(formatCounts[lc.code] ?? 0)} شاخص
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
               )}
             </div>
@@ -1311,6 +1345,7 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
               شروع ارزیابی
             </button>
           )}
+        </div>
         </div>
       </div>
     </div>
