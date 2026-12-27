@@ -380,27 +380,225 @@ export const VisitReportView: React.FC<VisitReportViewProps> = ({
 
           </div>
 
-          {/* Key Metrics Strip (Requirement 10) */}
-          <div className="metric-card-grid report-metrics" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', marginTop: 20 }}>
-            <div className="metric-card">
-              <span className="metric-label">شاخص‌های ارزیابی‌شده</span>
-              <div className="metric-value">{faDigits(summary.answeredCount)} <span style={{ fontSize: 12, color: 'var(--theme-text-muted)' }}>از {faDigits(summary.totalApplicable)}</span></div>
-            </div>
-            <div className="metric-card">
-              <span className="metric-label">کل اصطکاک‌ها</span>
-              <div className="metric-value" style={{ color: 'var(--fr-mark)' }}>
-                {faDigits(summary.totalFrictions)}
+          {/* Key Metrics Strip — 5-card executive layout with dark-navy hero FR card */}
+          {(() => {
+            const naCount = Object.values(visit.responses || {}).filter((r) => r.answerState === 'NOT_APPLICABLE').length;
+            const totalIndicators = visit.indicators?.length || summary.totalApplicable + naCount;
+            const frRateObj = computeStoreFrictionRate(visit.indicators, visit.responses).total;
+            const assessableCount = Math.max(0, frRateObj.indicators - frRateObj.notApplicable);
+            const pctText = `${faDigits((Math.round(frRateObj.rate * 1000) / 10).toFixed(1)).replace('.', '٫')}٪`;
+            return (
+              <div
+                className="metric-card-grid report-metrics"
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+                  gap: 14,
+                  marginTop: 22,
+                }}
+              >
+                {/* 1. Dark-navy hero KPI */}
+                <div
+                  className="metric-card"
+                  style={{
+                    background: 'linear-gradient(135deg, #162436 0%, #233852 100%)',
+                    color: '#FFFFFF',
+                    border: '1px solid #2A4361',
+                    borderRadius: 16,
+                    padding: '18px 20px',
+                    boxShadow: '0 8px 20px rgba(22, 36, 54, 0.14)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontSize: 12.5, fontWeight: 600, color: 'rgba(255,255,255,0.86)' }}>
+                      نرخ اصطکاک کل فروشگاه
+                    </span>
+                    <span
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: 9,
+                        background: 'rgba(106,184,222,0.18)',
+                        color: '#8CD1F0',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <TrendingUp size={15} />
+                    </span>
+                  </div>
+                  <div className="ltr-num" style={{ fontSize: 32, fontWeight: 800, color: '#FFFFFF', lineHeight: 1.1 }}>
+                    {pctText}
+                  </div>
+                  <span style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.68)' }}>
+                    {faDigits(frRateObj.frictions)} اصطکاک از {faDigits(assessableCount)} شاخص قابل ارزیابی
+                  </span>
+                </div>
+
+                {/* 2. Evaluated indicators */}
+                <div
+                  className="metric-card"
+                  style={{
+                    background: '#FFFFFF',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: 16,
+                    padding: '18px 20px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontSize: 12.5, fontWeight: 600, color: '#334155' }}>شاخص‌های ارزیابی‌شده</span>
+                    <span
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: 9,
+                        background: '#E0F2FE',
+                        color: '#0284C7',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <CheckCircle size={15} />
+                    </span>
+                  </div>
+                  <div className="ltr-num" style={{ fontSize: 30, fontWeight: 800, color: '#0F172A', lineHeight: 1.1 }}>
+                    {faDigits(totalIndicators)}
+                  </div>
+                  <span style={{ fontSize: 11.5, color: '#64748B' }}>
+                    از {faDigits(totalIndicators)} شاخص ({faDigits(summary.answeredCount)} پاسخ‌داده‌شده)
+                  </span>
+                </div>
+
+                {/* 3. Recorded frictions */}
+                <div
+                  className="metric-card"
+                  style={{
+                    background: '#FFFFFF',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: 16,
+                    padding: '18px 20px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontSize: 12.5, fontWeight: 600, color: '#334155' }}>اصطکاک‌های ثبت‌شده</span>
+                    <span
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: 9,
+                        background: '#FEE2E2',
+                        color: '#C25949',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <AlertTriangle size={15} />
+                    </span>
+                  </div>
+                  <div className="ltr-num" style={{ fontSize: 30, fontWeight: 800, color: '#C25949', lineHeight: 1.1 }}>
+                    {faDigits(frRateObj.frictions)}
+                  </div>
+                  <span style={{ fontSize: 11.5, color: '#64748B' }}>
+                    از {faDigits(assessableCount)} شاخص قابل ارزیابی
+                  </span>
+                </div>
+
+                {/* 4. Not applicable */}
+                <div
+                  className="metric-card"
+                  style={{
+                    background: '#FFFFFF',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: 16,
+                    padding: '18px 20px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontSize: 12.5, fontWeight: 600, color: '#334155' }}>غیرقابل ارزیابی</span>
+                    <span
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: 9,
+                        background: '#F1F5F9',
+                        color: '#64748B',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Sliders size={15} />
+                    </span>
+                  </div>
+                  <div className="ltr-num" style={{ fontSize: 30, fontWeight: 800, color: '#0F172A', lineHeight: 1.1 }}>
+                    {faDigits(naCount)}
+                  </div>
+                  <span style={{ fontSize: 11.5, color: '#64748B' }}>خارج از محاسبه نرخ اصطکاک</span>
+                </div>
+
+                {/* 5. Evidence photos */}
+                <div
+                  className="metric-card"
+                  style={{
+                    background: '#FFFFFF',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: 16,
+                    padding: '18px 20px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontSize: 12.5, fontWeight: 600, color: '#334155' }}>مدارک و تصاویر</span>
+                    <span
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: 9,
+                        background: '#E0F2FE',
+                        color: '#0369A1',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Camera size={15} />
+                    </span>
+                  </div>
+                  <div className="ltr-num" style={{ fontSize: 30, fontWeight: 800, color: '#0F172A', lineHeight: 1.1 }}>
+                    {faDigits(summary.totalPhotos)}
+                  </div>
+                  <span style={{ fontSize: 11.5, color: '#64748B' }}>مدرک ثبت‌شده در خلاصه گزارش</span>
+                </div>
               </div>
-            </div>
-            <div className="metric-card">
-              <span className="metric-label">غیرقابل ارزیابی</span>
-              <div className="metric-value">{faDigits(Object.values(visit.responses || {}).filter((r) => r.answerState === 'NOT_APPLICABLE').length)}</div>
-            </div>
-            <div className="metric-card">
-              <span className="metric-label">مدارک و تصاویر</span>
-              <div className="metric-value">{faDigits(summary.totalPhotos)}</div>
-            </div>
-          </div>
+            );
+          })()}
         </div>
 
         {/* Friction Rate (FR) model: zones, top topics, branches of the brand */}

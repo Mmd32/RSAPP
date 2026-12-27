@@ -17,6 +17,7 @@ import { defaultStorageProvider } from './storage/storageProvider.js';
 import { createDataStore, DataStore } from './store/index.js';
 import { registerAuthRoutes, requireAuth, requirePermission } from './auth/routes.js';
 import { hasPermission } from '../../src/auth/permissions.js';
+import { canAccessSector } from '../../src/auth/sectors.js';
 import {
   CorrectiveAction,
   ActionAuditLog,
@@ -94,6 +95,7 @@ const userOf = (req: Request): string => req.user?.name || 'کاربر';
 function canSeeVisit(req: Request, visit: any): boolean {
   const user = req.user!;
   if ((visit.tenantId || DEFAULT_TENANT) !== user.tenantId) return false;
+  if (!canAccessSector(user, visit)) return false;
   if (hasPermission(user, 'visits.viewAll') || hasPermission(user, 'visits.review')) return true;
   // Everyone else sees their own questionnaires only.
   return visit.evaluatorId ? visit.evaluatorId === user.id : visit.auditorName === user.name;
@@ -1046,6 +1048,10 @@ app.post(
     // Saves are repeated upserts of the same questionnaire as it is filled in,
     // so the original creation time must not be rewritten on every save.
     const existing = await store.getVisit(id);
+    if (!canAccessSector(user, visitData)) {
+      logger.security('Visit write refused (sector)', { userId: user.id, visitId: id });
+      return res.status(403).json({ error: 'شما مجاز به ثبت یا ویرایش پرسشنامهٔ این سکتور نیستید.', code: 'FORBIDDEN' });
+    }
     const denied = visitWriteProblem(req, existing, visitData.status);
     if (denied) {
       logger.security('Visit write refused', { userId: user.id, visitId: id, reason: denied.error });

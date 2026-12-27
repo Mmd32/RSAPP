@@ -94,6 +94,8 @@ export interface StoredUser {
   code?: string | null;
   /** Explicit permission list; null/absent means the role's defaults. */
   permissions?: string[] | null;
+  /** Optional sector restriction (e.g. ['MALL'] or ['Fashion']); null/empty means all sectors. */
+  allowedSectors?: string[] | null;
   passwordHash: string;
   isActive: boolean;
   sessionVersion: number;

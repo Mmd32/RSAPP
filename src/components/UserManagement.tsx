@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronUp, Copy, KeyRound, Loader2, ShieldCheck, Us
 import { AuthService, AuthUser } from '../services/authService';
 import { ROLES, ROLE_DESCRIPTION, ROLE_LABEL, Role } from '../auth/roles';
 import { PERMISSIONS, PERMISSION_INFO, Permission, ROLE_DEFAULT_PERMISSIONS } from '../auth/permissions';
+import { SECTOR_CODES, SECTOR_LABELS, SectorCode } from '../auth/sectors';
 import { faDateTime, faDigits } from '../utils/format';
 
 interface Props {
@@ -104,6 +105,65 @@ const PermissionEditor: React.FC<{
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
+/** Sector scope checkboxes. Empty selection means unrestricted access to all sectors. */
+const SectorScopeEditor: React.FC<{
+  value: SectorCode[];
+  onChange: (next: SectorCode[]) => void;
+  disabled?: boolean;
+}> = ({ value, onChange, disabled }) => {
+  const toggle = (code: SectorCode) =>
+    onChange(value.includes(code) ? value.filter((x) => x !== code) : [...value, code]);
+  return (
+    <fieldset className="perm-group" style={{ marginTop: 12 }}>
+      <legend>سکتورهای مجاز</legend>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
+        <button
+          type="button"
+          className={value.length === 0 ? 'btn-primary' : 'btn-secondary'}
+          style={{ padding: '4px 12px', fontSize: 12 }}
+          disabled={disabled}
+          onClick={() => onChange([])}
+        >
+          همهٔ بخش‌ها (بدون محدودیت)
+        </button>
+        {SECTOR_CODES.map((code) => {
+          const on = value.includes(code);
+          return (
+            <label
+              key={code}
+              className={`perm-item${on ? ' is-on' : ''}`}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '4px 10px',
+                borderRadius: 999,
+                border: `1px solid ${on ? '#0EA5E9' : '#CBD5E1'}`,
+                background: on ? '#E0F2FE' : '#fff',
+                color: '#1E293B',
+                fontSize: 12,
+                cursor: disabled ? 'not-allowed' : 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={on}
+                disabled={disabled}
+                onChange={() => toggle(code)}
+                style={{ margin: 0 }}
+              />
+              <span>{SECTOR_LABELS[code]}</span>
+            </label>
+          );
+        })}
+      </div>
+      <span className="auth-hint" style={{ display: 'block', marginTop: 6 }}>
+        اگر هیچ سکتوری تیک نخورد، کاربر به همهٔ پرسشنامه‌ها دسترسی دارد. اگر مثلاً فقط «مراکز خرید» انتخاب شود، پرسشنامه‌های پوشاک و سایر سکتورها برایش پنهان می‌شود.
+      </span>
+    </fieldset>
+  );
+};
+
 /** Expandable panel to edit one person's name, template and permissions. */
 const AccessPanel: React.FC<{
   user: AuthUser;
@@ -114,17 +174,25 @@ const AccessPanel: React.FC<{
   const [code, setCode] = useState(user.code || '');
   const [role, setRole] = useState<Role>(user.role);
   const [perms, setPerms] = useState<Permission[]>(user.permissions);
+  const [sectors, setSectors] = useState<SectorCode[]>(user.allowedSectors || []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
   const roleDefaults = ROLE_DEFAULT_PERMISSIONS[role] || [];
   const codeChanged = code.trim().toUpperCase() !== (user.code || '');
-  const dirty = name.trim() !== user.name || codeChanged || role !== user.role || !sameSet(perms, user.permissions);
+  const sectorsChanged = !sameSet(sectors, user.allowedSectors || []);
+  const dirty =
+    name.trim() !== user.name ||
+    codeChanged ||
+    role !== user.role ||
+    sectorsChanged ||
+    !sameSet(perms, user.permissions);
 
   const pickRole = (r: Role) => {
     setRole(r);
     setPerms([...(ROLE_DEFAULT_PERMISSIONS[r] || [])]);
+    if (r === 'Admin') setSectors([]);
   };
 
   const save = async () => {
@@ -137,6 +205,9 @@ const AccessPanel: React.FC<{
         ...(codeChanged ? { code: code.trim() } : {}),
         ...(role !== user.role ? { role } : {}),
         permissions: sameSet(perms, roleDefaults) ? null : perms,
+        ...(sectorsChanged || role === 'Admin'
+          ? { allowedSectors: role === 'Admin' || sectors.length === 0 ? null : sectors }
+          : {}),
       });
       onSaved(updated);
       setSaved(true);
@@ -178,6 +249,7 @@ const AccessPanel: React.FC<{
         </label>
       </div>
 
+      {role !== 'Admin' && <SectorScopeEditor value={sectors} onChange={setSectors} disabled={busy} />}
       <PermissionEditor value={perms} onChange={setPerms} locked={isMe ? ['users.manage'] : []} />
 
       {error && <div className="auth-error">{error}</div>}
@@ -208,6 +280,7 @@ export const UserManagement: React.FC<Props> = ({ currentUserId, onSelfUpdated }
   const [code, setCode] = useState('');
   const [role, setRole] = useState<Role>('Evaluator');
   const [perms, setPerms] = useState<Permission[]>([...ROLE_DEFAULT_PERMISSIONS.Evaluator]);
+  const [newSectors, setNewSectors] = useState<SectorCode[]>([]);
   const [showNewPerms, setShowNewPerms] = useState(false);
   const [creating, setCreating] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -237,6 +310,7 @@ export const UserManagement: React.FC<Props> = ({ currentUserId, onSelfUpdated }
         role,
         ...(code.trim() ? { code: code.trim() } : {}),
         permissions: perms,
+        ...(role !== 'Admin' && newSectors.length > 0 ? { allowedSectors: newSectors } : {}),
       });
       setUsers((prev) => [...(prev || []), user]);
       setNotice({ user, password: temporaryPassword });
@@ -245,6 +319,7 @@ export const UserManagement: React.FC<Props> = ({ currentUserId, onSelfUpdated }
       setCode('');
       setRole('Evaluator');
       setPerms([...ROLE_DEFAULT_PERMISSIONS.Evaluator]);
+      setNewSectors([]);
       setShowNewPerms(false);
     } catch (err: any) {
       setFormError(err.message);
@@ -327,6 +402,8 @@ export const UserManagement: React.FC<Props> = ({ currentUserId, onSelfUpdated }
           </label>
         </div>
 
+        {role !== 'Admin' && <SectorScopeEditor value={newSectors} onChange={setNewSectors} disabled={creating} />}
+
         <button
           type="button"
           className="users-perm-toggle"
@@ -379,6 +456,14 @@ export const UserManagement: React.FC<Props> = ({ currentUserId, onSelfUpdated }
                           </span>
                         )}
                         {u.customPermissions && <span className="users-custom">دسترسی سفارشی</span>}
+                        {u.allowedSectors && u.allowedSectors.length > 0 && (
+                          <span
+                            className="users-custom"
+                            style={{ background: '#E0F2FE', color: '#0369A1' }}
+                          >
+                            {u.allowedSectors.map((c) => SECTOR_LABELS[c] || c).join('، ')}
+                          </span>
+                        )}
                         <span>
                           {!u.isActive
                             ? 'غیرفعال'

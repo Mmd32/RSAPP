@@ -1068,4 +1068,7 @@ body,
   .review-stats-6 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .fr-zone-split {
+    grid-template-columns: 1fr !important;
+  }
 }

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { BarChart3, Box, CreditCard, Headphones, Radar, Store, Users } from 'lucide-react';
 import type { VisitSession } from '../types';
 import {
   computeBrandFrictionRates,
@@ -229,43 +230,412 @@ const RateBars: React.FC<{ items: BarItem[]; ariaLabel: string }> = ({ items, ar
 
 /* --- Sections -------------------------------------------------------------- */
 
-/** Report 1: zone table + radar with the zones in the fixed order Floor, Services, Team, Product, Cash. */
+const ZONE_ICON: Record<string, React.ComponentType<{ size?: number }>> = {
+  FLOOR: Store,
+  PRODUCT: Box,
+  SERVICES: Headphones,
+  TEAM: Users,
+  CASH: CreditCard,
+};
+
+const ResultsDonut: React.FC<{ total: FrictionRateRow }> = ({ total }) => {
+  const noFriction = Math.max(0, total.indicators - total.notApplicable - total.frictions);
+  const frictions = total.frictions;
+  const na = total.notApplicable;
+  const denom = Math.max(1, total.indicators);
+
+  const r = 64;
+  const c = 2 * Math.PI * r;
+  const lenOk = (noFriction / denom) * c;
+  const lenFr = (frictions / denom) * c;
+  const lenNa = (na / denom) * c;
+
+  const pctOf = (n: number) => `${faDigits(((n / denom) * 100).toFixed(1)).replace('.', '٫')}٪`;
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, height: '100%' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 4 }}>
+        <div style={{ position: 'relative', width: 170, height: 170 }}>
+          <svg viewBox="0 0 170 170" width="170" height="170" style={{ transform: 'rotate(-90deg)' }}>
+            <circle cx="85" cy="85" r={r} fill="none" stroke="#E2E8F0" strokeWidth="18" />
+            <circle
+              cx="85"
+              cy="85"
+              r={r}
+              fill="none"
+              stroke="#46967B"
+              strokeWidth="18"
+              strokeDasharray={`${lenOk} ${c}`}
+              strokeDashoffset={0}
+            />
+            <circle
+              cx="85"
+              cy="85"
+              r={r}
+              fill="none"
+              stroke="#C25949"
+              strokeWidth="18"
+              strokeDasharray={`${lenFr} ${c}`}
+              strokeDashoffset={-lenOk}
+            />
+            <circle
+              cx="85"
+              cy="85"
+              r={r}
+              fill="none"
+              stroke="#94A3B8"
+              strokeWidth="18"
+              strokeDasharray={`${lenNa} ${c}`}
+              strokeDashoffset={-(lenOk + lenFr)}
+            />
+          </svg>
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              textAlign: 'center',
+            }}
+          >
+            <strong className="ltr-num" style={{ fontSize: 30, fontWeight: 800, color: '#0F172A', lineHeight: 1.05 }}>
+              {faDigits(total.indicators)}
+            </strong>
+            <span style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>کل شاخص‌ها</span>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {[
+          { label: 'بدون اصطکاک', count: noFriction, pct: pctOf(noFriction), color: '#46967B' },
+          { label: 'اصطکاک', count: frictions, pct: pctOf(frictions), color: '#C25949' },
+          { label: 'غیرقابل ارزیابی', count: na, pct: pctOf(na), color: '#94A3B8' },
+        ].map((row) => (
+          <div
+            key={row.label}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              fontSize: 13,
+            }}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#334155', fontWeight: 500 }}>
+              <span style={{ width: 9, height: 9, borderRadius: '50%', background: row.color, flexShrink: 0 }} />
+              {row.label}
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+              <strong className="ltr-num" style={{ color: '#0F172A', fontWeight: 700 }}>
+                {faDigits(row.count)}
+              </strong>
+              <span className="ltr-num" style={{ color: '#64748B', minWidth: 42, textAlign: 'left' }}>
+                {row.pct}
+              </span>
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div
+        style={{
+          marginTop: 'auto',
+          padding: '10px 12px',
+          borderRadius: 12,
+          background: '#F8FAFC',
+          border: '1px solid #E2E8F0',
+          fontSize: 11.5,
+          color: '#64748B',
+          lineHeight: 1.7,
+        }}
+      >
+        {faDigits(Math.max(0, total.indicators - total.notApplicable))} شاخص قابل ارزیابی. درصدهای نمودار از کل{' '}
+        {faDigits(total.indicators)} شاخص‌اند؛ نرخ اصطکاک کل بدون N/A محاسبه می‌شود.
+      </div>
+    </div>
+  );
+};
+
+/** Report 1: 2-column zone breakdown (bar table / radar toggle on right, composition donut on left). */
 export const ZoneSection: React.FC<{
   rate: StoreFrictionRate;
   title: string;
   headline: string;
   id: string;
   totalLabel?: string;
-}> = ({ rate, title, headline, id, totalLabel }) => (
-  <section className="fr-card" aria-labelledby={id}>
-    <header className="fr-card__header">
-      <div>
-        <h3 id={id} className="fr-card__title">{title}</h3>
-      </div>
-      <div className="fr-card__headline">
-        <span>{headline}</span>
-        <b className="ltr-num">{faRate(rate.total.rate)}</b>
-      </div>
-    </header>
-    <div className="fr-card__body">
-      {rate.zones.length >= 3 ? (
-        <div className="fr-card__plot">
-          <ZoneRadar zones={rate.zones} />
-        </div>
-      ) : null}
-      <ZoneTable
-        zones={[...rate.zones].sort((a, b) => ZONE_ORDER.indexOf(a.group) - ZONE_ORDER.indexOf(b.group))}
-        total={rate.total}
-        totalLabel={totalLabel}
-      />
+}> = ({ rate, title, id, totalLabel = 'کل فروشگاه' }) => {
+  const [view, setView] = useState<'bars' | 'radar'>('bars');
+  const sortedZones = useMemo(
+    () =>
+      [...rate.zones].sort((a, b) => {
+        const ai = ZONE_ORDER.indexOf(a.group);
+        const bi = ZONE_ORDER.indexOf(b.group);
+        if (ai === -1 && bi === -1) return b.rate - a.rate;
+        if (ai === -1) return 1;
+        if (bi === -1) return -1;
+        return ai - bi;
+      }),
+    [rate.zones]
+  );
+  const scaleMax = Math.max(0.2, ...sortedZones.map((z) => z.rate), rate.total.rate);
+
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 1.55fr) minmax(260px, 0.95fr)',
+        gap: 16,
+        marginBottom: 20,
+        alignItems: 'stretch',
+      }}
+      className="fr-zone-split"
+    >
+      {/* Right (wider): Bar table / Radar toggle */}
+      <section className="fr-card" aria-labelledby={id} style={{ margin: 0, display: 'flex', flexDirection: 'column' }}>
+        <header
+          className="fr-card__header"
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}
+        >
+          <div>
+            <h3 id={id} className="fr-card__title">
+              {title}
+            </h3>
+            <p style={{ margin: '4px 0 0', fontSize: 12, color: '#64748B' }}>
+              نرخ = اصطکاک ÷ شاخص‌های قابل ارزیابی هر ناحیه
+            </p>
+          </div>
+
+          {rate.zones.length >= 3 && (
+            <div
+              role="tablist"
+              aria-label="حالت نمایش"
+              style={{
+                display: 'inline-flex',
+                gap: 4,
+                padding: 4,
+                borderRadius: 12,
+                background: '#F1F5F9',
+                border: '1px solid #E2E8F0',
+              }}
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === 'bars'}
+                onClick={() => setView('bars')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '6px 12px',
+                  borderRadius: 9,
+                  border: 'none',
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  background: view === 'bars' ? '#FFFFFF' : 'transparent',
+                  color: view === 'bars' ? '#0F172A' : '#64748B',
+                  boxShadow: view === 'bars' ? '0 1px 3px rgba(15,23,42,0.08)' : 'none',
+                }}
+              >
+                <BarChart3 size={14} />
+                <span>میله‌ای</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === 'radar'}
+                onClick={() => setView('radar')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '6px 12px',
+                  borderRadius: 9,
+                  border: 'none',
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  background: view === 'radar' ? '#FFFFFF' : 'transparent',
+                  color: view === 'radar' ? '#0F172A' : '#64748B',
+                  boxShadow: view === 'radar' ? '0 1px 3px rgba(15,23,42,0.08)' : 'none',
+                }}
+              >
+                <Radar size={14} />
+                <span>رادار</span>
+              </button>
+            </div>
+          )}
+        </header>
+
+        {view === 'radar' && rate.zones.length >= 3 ? (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1, padding: '8px 0' }}>
+            <ZoneRadar zones={rate.zones} />
+          </div>
+        ) : (
+          <div className="fr-table-wrap" style={{ marginTop: 6 }}>
+            <table className="fr-table" style={{ width: '100%' }}>
+              <thead>
+                <tr>
+                  <th scope="col">ناحیه</th>
+                  <th scope="col">شاخص‌ها</th>
+                  <th scope="col" title="تعداد اصطکاک">
+                    FR
+                  </th>
+                  <th scope="col" title="غیرقابل ارزیابی">
+                    N/A
+                  </th>
+                  <th scope="col" style={{ minWidth: 160 }}>
+                    نرخ اصطکاک
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedZones.map((z) => {
+                  const Icon = ZONE_ICON[z.group] || Store;
+                  const barPct = Math.min(100, (z.rate / scaleMax) * 100);
+                  const isHigh = z.rate >= 0.12;
+                  return (
+                    <tr key={z.key}>
+                      <th scope="row">
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                          <span
+                            style={{
+                              width: 30,
+                              height: 30,
+                              borderRadius: 9,
+                              background: '#F1F5F9',
+                              color: '#334155',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0,
+                            }}
+                          >
+                            <Icon size={15} />
+                          </span>
+                          <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                            <span style={{ fontWeight: 600, color: '#0F172A' }}>{groupLabel(z.group)}</span>
+                            <small style={{ fontSize: 10.5, color: '#94A3B8', fontWeight: 400 }}>{z.group}</small>
+                          </span>
+                        </span>
+                      </th>
+                      <td className="ltr-num">{faDigits(z.indicators)}</td>
+                      <td className="ltr-num" style={{ color: z.frictions > 0 ? '#C25949' : '#64748B', fontWeight: 600 }}>
+                        {faDigits(z.frictions)}
+                      </td>
+                      <td className="ltr-num" style={{ color: '#64748B' }}>
+                        {faDigits(z.notApplicable)}
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <span
+                            className="ltr-num"
+                            style={{
+                              minWidth: 44,
+                              fontWeight: 700,
+                              fontSize: 12.5,
+                              color: isHigh ? '#C25949' : '#0F172A',
+                            }}
+                          >
+                            {faRate(z.rate)}
+                          </span>
+                          <span
+                            style={{
+                              flex: 1,
+                              height: 9,
+                              borderRadius: 999,
+                              background: '#F1F5F9',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <span
+                              style={{
+                                display: 'block',
+                                height: '100%',
+                                width: `${z.rate > 0 ? Math.max(barPct, 4) : 0}%`,
+                                borderRadius: 999,
+                                background: isHigh ? '#C25949' : '#4E94B8',
+                              }}
+                            />
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" style={{ fontWeight: 700, color: '#0F172A' }}>
+                    {totalLabel}
+                  </th>
+                  <td className="ltr-num" style={{ fontWeight: 700 }}>
+                    {faDigits(rate.total.indicators)}
+                  </td>
+                  <td className="ltr-num" style={{ fontWeight: 700, color: '#C25949' }}>
+                    {faDigits(rate.total.frictions)}
+                  </td>
+                  <td className="ltr-num" style={{ fontWeight: 700 }}>
+                    {faDigits(rate.total.notApplicable)}
+                  </td>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span className="ltr-num" style={{ minWidth: 44, fontWeight: 800, fontSize: 13, color: '#1D2E42' }}>
+                        {faRate(rate.total.rate)}
+                      </span>
+                      <span
+                        style={{
+                          flex: 1,
+                          height: 9,
+                          borderRadius: 999,
+                          background: '#E2E8F0',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <span
+                          style={{
+                            display: 'block',
+                            height: '100%',
+                            width: `${rate.total.rate > 0 ? Math.max(Math.min(100, (rate.total.rate / scaleMax) * 100), 4) : 0}%`,
+                            borderRadius: 999,
+                            background: '#1D2E42',
+                          }}
+                        />
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        )}
+
+        {rate.total.unanswered > 0 && (
+          <p className="fr-card__note">
+            {faDigits(rate.total.unanswered)} شاخص بی‌پاسخ مانده و طبق فرمول در مخرج باقی است.
+          </p>
+        )}
+      </section>
+
+      {/* Left (narrower): Results composition donut */}
+      <section className="fr-card" style={{ margin: 0, display: 'flex', flexDirection: 'column' }}>
+        <header className="fr-card__header" style={{ marginBottom: 8 }}>
+          <div>
+            <h3 className="fr-card__title">ترکیب نتایج ارزیابی</h3>
+            <p style={{ margin: '4px 0 0', fontSize: 12, color: '#64748B' }}>
+              توزیع وضعیت {faDigits(rate.total.indicators)} شاخص
+            </p>
+          </div>
+        </header>
+        <ResultsDonut total={rate.total} />
+      </section>
     </div>
-    {rate.total.unanswered > 0 && (
-      <p className="fr-card__note">
-        {faDigits(rate.total.unanswered)} شاخص بی‌پاسخ مانده و طبق فرمول در مخرج باقی است.
-      </p>
-    )}
-  </section>
-);
+  );
+};
 
 /**
  * Reports 2 and 3: the ten highest-friction topics, overall or within one

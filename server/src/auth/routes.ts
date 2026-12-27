@@ -26,6 +26,7 @@ import {
   isCustomised,
   isPermission,
 } from '../../../src/auth/permissions.js';
+import { isSectorCode } from '../../../src/auth/sectors.js';
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -69,6 +70,7 @@ export function publicUser(u: StoredUser) {
     code: u.code ?? null,
     permissions: effectivePermissions(u),
     customPermissions: isCustomised(u.role, u.permissions),
+    allowedSectors: Array.isArray(u.allowedSectors) && u.allowedSectors.length > 0 ? u.allowedSectors : null,
     isActive: u.isActive,
     mustChangePassword: !!u.mustChangePassword,
     lastLoginAt: u.lastLoginAt ?? null,
@@ -91,6 +93,15 @@ const CODE_ERROR = 'کد ارزیاب فقط حروف انگلیسی، عدد، 
 const CODE_TAKEN = 'این کد ارزیاب به نفر دیگری داده شده است.';
 
 const isRole = (v: unknown): v is Role => typeof v === 'string' && (ROLES as readonly string[]).includes(v);
+
+/** Validates an optional list of allowed sector codes; null/empty means unrestricted. */
+function parseAllowedSectors(value: unknown): string[] | null | 'invalid' {
+  if (value === null || value === undefined) return null;
+  if (!Array.isArray(value)) return 'invalid';
+  if (value.length === 0) return null;
+  if (value.some((v) => !isSectorCode(v))) return 'invalid';
+  return Array.from(new Set(value));
+}
 
 async function startSession(store: DataStore, req: Request, res: Response, user: StoredUser) {
   const now = Math.floor(Date.now() / 1000);
@@ -345,7 +356,7 @@ export function registerAuthRoutes(app: Express, getStore: () => DataStore) {
     admin,
     wrap(async (req, res) => {
       const store = getStore();
-      const { name, email, role, permissions } = req.body || {};
+      const { name, email, role, permissions, allowedSectors } = req.body || {};
       if (!isName(name)) return res.status(400).json({ error: 'نام را کامل وارد کنید.' });
       if (!isEmail(email)) return res.status(400).json({ error: 'ایمیل معتبر نیست.' });
       if (!isRole(role)) return res.status(400).json({ error: 'نقش انتخاب‌شده معتبر نیست.' });
@@ -356,6 +367,8 @@ export function registerAuthRoutes(app: Express, getStore: () => DataStore) {
       }
       const parsed = permissions === undefined ? null : parsePermissions(permissions);
       if (parsed === 'invalid') return res.status(400).json({ error: 'فهرست دسترسی‌ها معتبر نیست.' });
+      const parsedSectors = allowedSectors === undefined ? null : parseAllowedSectors(allowedSectors);
+      if (parsedSectors === 'invalid') return res.status(400).json({ error: 'فهرست سکتورهای مجاز معتبر نیست.' });
       if (await store.getUserByEmail(email)) {
         return res.status(409).json({ error: 'کاربری با این ایمیل وجود دارد.' });
       }
@@ -370,6 +383,7 @@ export function registerAuthRoutes(app: Express, getStore: () => DataStore) {
       });
       // Store an explicit list only when it differs from the role template.
       user.permissions = parsed && isCustomised(role, parsed) ? parsed : null;
+      user.allowedSectors = role === 'Admin' ? null : parsedSectors;
       user.code = code;
       await store.saveUser(user);
       logger.security('User created', { by: req.user!.id, userId: user.id, role });
@@ -406,7 +420,7 @@ export function registerAuthRoutes(app: Express, getStore: () => DataStore) {
     wrap(async (req, res) => {
       const target = await loadTarget(req, res);
       if (!target) return;
-      const { name, role, isActive, permissions } = req.body || {};
+      const { name, role, isActive, permissions, allowedSectors } = req.body || {};
       const changes: Partial<StoredUser> = {};
       if (name !== undefined) {
         if (!isName(name)) return res.status(400).json({ error: 'نام را کامل وارد کنید.' });
@@ -436,6 +450,14 @@ export function registerAuthRoutes(app: Express, getStore: () => DataStore) {
       } else if (changes.role !== undefined && changes.role !== target.role) {
         // Picking another role template resets to that role's permissions.
         changes.permissions = null;
+      }
+      if (allowedSectors !== undefined) {
+        const parsedSectors = parseAllowedSectors(allowedSectors);
+        if (parsedSectors === 'invalid') return res.status(400).json({ error: 'فهرست سکتورهای مجاز معتبر نیست.' });
+        const nextRole = (changes.role ?? target.role) as string;
+        changes.allowedSectors = nextRole === 'Admin' ? null : parsedSectors;
+      } else if (changes.role === 'Admin') {
+        changes.allowedSectors = null;
       }
       if (target.id === req.user!.id && !canManage({ ...target, ...changes })) {
         return res.status(400).json({ error: 'نمی‌توانید دسترسی مدیریت کاربران را از خودتان بگیرید.' });
