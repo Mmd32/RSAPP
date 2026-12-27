@@ -288,7 +288,7 @@ body,
   border-radius: var(--st-radius-lg);
   overflow: hidden;
   background: var(--st-navy);
-  min-height: 176px;
+  min-height: 196px;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -299,10 +299,10 @@ body,
   position: absolute;
   inset-block: 0;
   left: 0;
-  width: 58%;
+  width: 56%;
   height: 100%;
   object-fit: cover;
-  object-position: left center;
+  object-position: 28% 18%;
   pointer-events: none;
 }
 .home-hero__scrim {
@@ -311,9 +311,9 @@ body,
   background: linear-gradient(
     to left,
     #1D2E42 0%,
-    #1D2E42 48%,
-    rgba(29, 46, 66, 0.72) 68%,
-    rgba(29, 46, 66, 0.12) 100%
+    #1D2E42 46%,
+    rgba(29, 46, 66, 0.55) 60%,
+    rgba(29, 46, 66, 0.0) 76%
   );
   pointer-events: none;
 }
@@ -567,6 +567,7 @@ body,
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 32% 16%;
 }
 .wizard-rail__hero-scrim {
   position: absolute;
