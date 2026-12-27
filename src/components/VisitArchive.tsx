@@ -4,11 +4,9 @@ import { visitProgress, visitFrictionCount } from '../services/visitService';
 import { computeStoreFrictionRate } from '../engine/frModel';
 import { faDigits } from '../utils/format';
 import {
-  Archive,
   Search,
   RefreshCw,
   FileText,
-  PlayCircle,
   AlertTriangle,
   CheckCircle2,
   Clock,
@@ -16,6 +14,9 @@ import {
   Edit3,
   LayoutGrid,
   List,
+  Filter,
+  Archive,
+  PlayCircle,
 } from 'lucide-react';
 
 interface VisitArchiveProps {
@@ -33,36 +34,35 @@ interface VisitArchiveProps {
 
 const STATUS_LABELS: Record<VisitStatus, string> = {
   IN_PROGRESS: 'در حال تکمیل',
-  SUBMITTED: 'ارسال‌شده برای بررسی',
+  SUBMITTED: 'در انتظار بررسی',
   APPROVED: 'تأییدشده',
   REVISION_REQUESTED: 'نیازمند اصلاح',
 };
 
 const STATUS_STYLES: Record<VisitStatus, { bg: string; fg: string }> = {
-  IN_PROGRESS: { bg: 'var(--friction-low-bg)', fg: 'var(--friction-low)' },
-  SUBMITTED: { bg: 'var(--theme-callout-obs-bg)', fg: 'var(--rs-color-brand-cyan)' },
-  APPROVED: { bg: 'var(--friction-clean-bg)', fg: 'var(--friction-clean)' },
-  REVISION_REQUESTED: { bg: 'var(--friction-high-bg)', fg: 'var(--friction-high)' },
+  IN_PROGRESS: { bg: '#FEF3C7', fg: '#92400E' },
+  SUBMITTED: { bg: '#E5F1F7', fg: '#207DA7' },
+  APPROVED: { bg: '#E3F2EB', fg: '#27997F' },
+  REVISION_REQUESTED: { bg: '#F8EBE7', fg: '#C86552' },
 };
 
-function formatDate(value?: string): string {
+function formatDateShort(value?: string): string {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString('fa-IR', {
+  return date.toLocaleDateString('fa-IR', {
     year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
+    month: '2-digit',
+    day: '2-digit',
   });
 }
 
-/**
- * Lists every questionnaire saved on the server, so a completed visit can be
- * found and reopened later. Without this the sessions were written to the
- * backend but had no way back into the app.
- */
+function faRatePct(rate: number): string {
+  const pct = Math.round(rate * 1000) / 10;
+  const text = Number.isInteger(pct) ? String(pct) : pct.toFixed(1);
+  return `٪${faDigits(text).replace('.', '٫')}`;
+}
+
 export const VisitArchive: React.FC<VisitArchiveProps> = ({
   visits,
   isLoading,
@@ -79,7 +79,8 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
     setStatusFilter(initialStatusFilter);
   }, [initialStatusFilter]);
   const [brandFilter, setBrandFilter] = useState<string>('ALL');
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  // Default to clean high-density BI table view; cards available via segmented toggle.
+  const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
 
   const brandOptions = useMemo(() => {
     const names = new Set<string>();
@@ -90,15 +91,15 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
   }, [visits]);
 
   const statusCounts = useMemo(() => {
-    const counts: Record<string, number> = {
+    const counts = {
       ALL: visits.length,
-      IN_PROGRESS: 0,
-      SUBMITTED: 0,
       APPROVED: 0,
+      SUBMITTED: 0,
+      IN_PROGRESS: 0,
       REVISION_REQUESTED: 0,
     };
     visits.forEach((v) => {
-      counts[v.status] = (counts[v.status] || 0) + 1;
+      if (v.status in counts) counts[v.status] += 1;
     });
     return counts;
   }, [visits]);
@@ -119,249 +120,446 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
   }, [visits, search, statusFilter, brandFilter]);
 
   return (
-    <div className="visit-archive bi-archive">
-      <header className="bi-reporthead" style={{ padding: '4px 2px 4px', marginBottom: 14 }}>
+    <div className="page bi-page" style={{ maxWidth: 1320, margin: '0 auto', paddingBottom: 60 }}>
+      {/* Clean BI Header */}
+      <header className="bi-reporthead" style={{ padding: '4px 2px 4px' }}>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 800, color: '#172F46', margin: 0 }}>بایگانی پرسشنامه‌ها</h1>
-          <p style={{ marginTop: 3, fontSize: 12, color: '#607586' }}>
+          <h1>بایگانی پرسشنامه‌ها</h1>
+          <p>
             {visits.length > 0
               ? `${faDigits(visits.length)} پرسشنامه ذخیره‌شده روی سرور`
               : 'هنوز پرسشنامه‌ای روی سرور ذخیره نشده است'}
           </p>
         </div>
-        <button type="button" className="btn-secondary" onClick={onRefresh} disabled={isLoading} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, fontSize: 12 }}>
-          <RefreshCw size={15} className={isLoading ? 'spinning' : ''} />
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={onRefresh}
+          disabled={isLoading}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 14px', fontSize: 12 }}
+        >
+          <RefreshCw size={14} className={isLoading ? 'spinning' : ''} />
           <span>{isLoading ? 'در حال بارگذاری…' : 'بارگذاری مجدد'}</span>
         </button>
       </header>
 
       {loadError && (
-        <div className="archive-banner archive-banner-error">
-          <CloudOff size={18} />
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            padding: '11px 16px',
+            borderRadius: 10,
+            background: '#F8EBE7',
+            border: '1px solid #EAC7BC',
+            color: '#8E3E2E',
+            fontSize: 12.5,
+          }}
+        >
+          <CloudOff size={16} />
           <div>
-            <strong>ارتباط با سرور برقرار نشد.</strong>
-            <span>
-              {' '}
-              پرسشنامهٔ در حال تکمیل روی همین دستگاه محفوظ است و به‌محض برقراری ارتباط ارسال می‌شود.
-            </span>
+            <strong>ارتباط با سرور برقرار نشد.</strong>{' '}
+            <span>پرسشنامهٔ در حال تکمیل روی همین دستگاه محفوظ است و به‌محض برقراری ارتباط ارسال می‌شود.</span>
           </div>
         </div>
       )}
 
-      <div className="archive-toolbar">
-        <div className="archive-search">
-          <Search size={16} />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="جستجو بر اساس برند، شعبه، کد بازدید یا ارزیاب…"
-          />
-        </div>
+      {/* 5-card BI KPI Strip (matches Business & Store Report exactly) */}
+      <div className="bi-metrics">
+        <article className="bi-metric is-hero">
+          <div className="bi-metric__head">
+            <span>کل پرسشنامه‌ها</span>
+            <span className="bi-metric__icon">
+              <Archive size={15} />
+            </span>
+          </div>
+          <strong className="ltr-num">{faDigits(statusCounts.ALL)}</strong>
+          <small>{faDigits(brandOptions.length)} برند دارای ارزیابی ثبت‌شده</small>
+        </article>
+
+        <article className="bi-metric">
+          <div className="bi-metric__head">
+            <span>تأییدشده</span>
+            <span className="bi-metric__icon">
+              <CheckCircle2 size={15} />
+            </span>
+          </div>
+          <strong className="ltr-num">{faDigits(statusCounts.APPROVED)}</strong>
+          <small>نهایی‌شده و آماده گزارش</small>
+        </article>
+
+        <article className="bi-metric">
+          <div className="bi-metric__head">
+            <span>در انتظار بررسی</span>
+            <span className="bi-metric__icon">
+              <Clock size={15} />
+            </span>
+          </div>
+          <strong className="ltr-num">{faDigits(statusCounts.SUBMITTED)}</strong>
+          <small>ارسال‌شده به کارتابل سرپرست</small>
+        </article>
+
+        <article className="bi-metric">
+          <div className="bi-metric__head">
+            <span>در حال تکمیل</span>
+            <span className="bi-metric__icon">
+              <PlayCircle size={15} />
+            </span>
+          </div>
+          <strong className="ltr-num">{faDigits(statusCounts.IN_PROGRESS)}</strong>
+          <small>پیش‌نویس‌های باز ارزیاب</small>
+        </article>
+
+        <article className="bi-metric is-coral">
+          <div className="bi-metric__head">
+            <span>نیازمند اصلاح</span>
+            <span className="bi-metric__icon">
+              <AlertTriangle size={15} />
+            </span>
+          </div>
+          <strong className="ltr-num">{faDigits(statusCounts.REVISION_REQUESTED)}</strong>
+          <small>برگشت‌خورده از سرپرست</small>
+        </article>
+      </div>
+
+      {/* Unified BI Filter Bar */}
+      <div className="bi-filters">
+        <span className="bi-filter-label">
+          <Filter size={14} />
+          محدوده نمایش
+        </span>
+
         {brandOptions.length > 1 && (
-          <select
-            className="archive-brand-select"
-            value={brandFilter}
-            onChange={(e) => setBrandFilter(e.target.value)}
-            aria-label="فیلتر بر اساس برند"
-          >
-            <option value="ALL">همه برندها ({faDigits(brandOptions.length)})</option>
-            {brandOptions.map((b) => (
-              <option key={b} value={b}>{b}</option>
-            ))}
-          </select>
+          <div className="bi-scope-control">
+            <label className="bi-filter-label" htmlFor="archive-brand-select">برند</label>
+            <select
+              id="archive-brand-select"
+              className="bi-brand-select"
+              value={brandFilter}
+              onChange={(e) => setBrandFilter(e.target.value)}
+            >
+              <option value="ALL">همه برندها ({faDigits(brandOptions.length)})</option>
+              {brandOptions.map((b) => (
+                <option key={b} value={b}>{b}</option>
+              ))}
+            </select>
+          </div>
         )}
-        <div className="archive-filters">
-          {(['ALL', 'IN_PROGRESS', 'SUBMITTED', 'APPROVED', 'REVISION_REQUESTED'] as const).map(
-            (status) => (
-              <button
-                key={status}
-                type="button"
-                className={`archive-chip ${statusFilter === status ? 'active' : ''}`}
-                onClick={() => setStatusFilter(status)}
-              >
-                {status === 'ALL' ? 'همه' : STATUS_LABELS[status]}
-                <span className="archive-chip-count">{faDigits(statusCounts[status] || 0)}</span>
-              </button>
-            )
-          )}
+
+        <div
+          className="bi-scope-control"
+          style={{ flex: 1, minWidth: 220, borderRight: '1px solid #DDE8EF', paddingRight: 10 }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 7,
+              width: '100%',
+              background: '#FFFFFF',
+              border: '1px solid #CADDE7',
+              borderRadius: 7,
+              padding: '0 10px',
+              minHeight: 34,
+            }}
+          >
+            <Search size={14} color="#607586" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="جستجوی برند، شعبه، کد بازدید یا ارزیاب…"
+              style={{
+                border: 'none',
+                outline: 'none',
+                background: 'transparent',
+                width: '100%',
+                fontSize: 12,
+                color: '#172F46',
+              }}
+            />
+          </div>
         </div>
-        <div className="archive-view-toggle" role="group" aria-label="حالت نمایش">
+
+        <div className="bi-seg" role="group" aria-label="حالت نمایش">
           <button
             type="button"
-            className={`archive-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
-            onClick={() => setViewMode('grid')}
-            title="نمایش کارتی"
-            aria-label="نمایش کارتی"
+            className={viewMode === 'table' ? 'is-on' : ''}
+            onClick={() => setViewMode('table')}
+            title="نمایش جدولی"
           >
-            <LayoutGrid size={16} />
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              <List size={14} />
+              جدولی
+            </span>
           </button>
           <button
             type="button"
-            className={`archive-view-btn ${viewMode === 'table' ? 'active' : ''}`}
-            onClick={() => setViewMode('table')}
-            title="نمایش جدولی"
-            aria-label="نمایش جدولی"
+            className={viewMode === 'grid' ? 'is-on' : ''}
+            onClick={() => setViewMode('grid')}
+            title="نمایش کارتی"
           >
-            <List size={16} />
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              <LayoutGrid size={14} />
+              کارتی
+            </span>
           </button>
         </div>
       </div>
 
+      {/* Status Tabs (matching Business Report tabs) */}
+      <nav className="bi-tabs" role="tablist" aria-label="فیلتر وضعیت">
+        {(['ALL', 'APPROVED', 'SUBMITTED', 'IN_PROGRESS', 'REVISION_REQUESTED'] as const).map((status) => {
+          const active = statusFilter === status;
+          const count = statusCounts[status] || 0;
+          return (
+            <button
+              key={status}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              className={active ? 'is-on' : ''}
+              onClick={() => setStatusFilter(status)}
+            >
+              <span>{status === 'ALL' ? 'همه' : STATUS_LABELS[status]}</span>
+              <span
+                className="ltr-num"
+                style={{
+                  fontSize: 11,
+                  padding: '1px 7px',
+                  borderRadius: 999,
+                  background: active ? '#E5F1F7' : '#E5EDF2',
+                  color: active ? '#207DA7' : '#536E80',
+                }}
+              >
+                {faDigits(count)}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Content */}
       {filtered.length === 0 ? (
-        <div className="archive-empty">
-          <FileText size={40} />
-          <p>
+        <div className="bi-panel" style={{ padding: '44px 20px', textAlign: 'center', color: '#607586' }}>
+          <FileText size={36} style={{ opacity: 0.45, marginBottom: 8 }} />
+          <p style={{ margin: 0, fontSize: 13 }}>
             {visits.length === 0
               ? 'پس از ذخیرهٔ اولین بازدید، اینجا فهرست می‌شود.'
               : 'هیچ پرسشنامه‌ای با این فیلترها پیدا نشد.'}
           </p>
         </div>
       ) : viewMode === 'table' ? (
-        <div className="archive-table-wrap">
-          <table className="archive-table">
-            <thead>
-              <tr>
-                <th>برند</th>
-                <th>شعبه</th>
-                <th>وضعیت</th>
-                <th>پیشرفت</th>
-                <th>اصطکاک</th>
-                <th>تاریخ</th>
-                <th>عملیات</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((visit) => {
-                const progress = visitProgress(visit);
-                const frictions = visitFrictionCount(visit);
-                const style = STATUS_STYLES[visit.status] || STATUS_STYLES.IN_PROGRESS;
-                const locked = !canViewReports && (visit.status === 'SUBMITTED' || visit.status === 'APPROVED');
-                return (
-                  <tr key={visit.id}>
-                    <td><strong>{visit.brandName || 'بدون برند'}</strong></td>
-                    <td>{visit.branchName || 'بدون شعبه'}</td>
-                    <td>
-                      <span className="archive-status" style={{ background: style.bg, color: style.fg }}>
-                        {STATUS_LABELS[visit.status] || visit.status}
-                      </span>
-                    </td>
-                    <td>{faDigits(progress.percent)}٪</td>
-                    <td>{faDigits(frictions)}</td>
-                    <td style={{ whiteSpace: 'nowrap', fontSize: 12, color: 'var(--rd-muted)' }}>
-                      {formatDate(visit.startedAt)}
-                    </td>
-                    <td>
-                      {locked ? (
-                        <span style={{ fontSize: 12, color: 'var(--rd-muted)' }}>در انتظار</span>
-                      ) : (
-                        <div style={{ display: 'flex', gap: 6 }}>
-                          <button type="button" className="archive-open" style={{ padding: '4px 10px', minHeight: 30 }} onClick={() => onOpenVisit(visit)}>
-                            {visit.status === 'IN_PROGRESS' ? 'ادامه' : 'مشاهده'}
-                          </button>
-                          {onEditVisit && (visit.status === 'SUBMITTED' || visit.status === 'APPROVED') && (
-                            <button type="button" className="archive-open" style={{ padding: '4px 8px', minHeight: 30 }} onClick={() => onEditVisit(visit)} title="ویرایش پاسخ‌ها">
-                              <Edit3 size={14} />
-                            </button>
-                          )}
+        <section className="bi-panel">
+          <div className="biz-table-wrap" style={{ marginTop: 0 }}>
+            <table className="biz-detail-table">
+              <thead>
+                <tr>
+                  <th scope="col" className="is-start">برند / شعبه</th>
+                  <th scope="col" className="is-center">وضعیت</th>
+                  <th scope="col" className="is-center">پیشرفت</th>
+                  <th scope="col" className="is-center">اصطکاک</th>
+                  {canViewReports && <th scope="col" className="is-center">نرخ اصطکاک</th>}
+                  <th scope="col" className="is-center">ارزیاب</th>
+                  <th scope="col" className="is-center">تاریخ</th>
+                  <th scope="col" className="is-center">عملیات</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((visit) => {
+                  const progress = visitProgress(visit);
+                  const frictions = visitFrictionCount(visit);
+                  const style = STATUS_STYLES[visit.status] || STATUS_STYLES.IN_PROGRESS;
+                  const locked = !canViewReports && (visit.status === 'SUBMITTED' || visit.status === 'APPROVED');
+                  const frRate =
+                    visit.status !== 'IN_PROGRESS' && canViewReports
+                      ? computeStoreFrictionRate(visit.indicators, visit.responses).total.rate
+                      : null;
+
+                  return (
+                    <tr key={visit.id}>
+                      <td className="biz-detail-branch">
+                        <div>{visit.brandName || 'بدون برند'}</div>
+                        <small style={{ display: 'block', fontSize: 11.5, color: '#607586', fontWeight: 400 }}>
+                          {visit.branchName || 'بدون شعبه'}
+                        </small>
+                      </td>
+                      <td className="is-center">
+                        <span
+                          style={{
+                            display: 'inline-block',
+                            padding: '3px 9px',
+                            borderRadius: 999,
+                            fontSize: 11,
+                            fontWeight: 700,
+                            background: style.bg,
+                            color: style.fg,
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {STATUS_LABELS[visit.status] || visit.status}
+                        </span>
+                      </td>
+                      <td className="is-center">
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 92 }}>
+                          <span style={{ flex: 1, height: 6, borderRadius: 999, background: '#E5EDF2', overflow: 'hidden' }}>
+                            <span
+                              style={{
+                                display: 'block',
+                                height: '100%',
+                                width: `${progress.percent}%`,
+                                background: progress.percent === 100 ? '#27997F' : '#2789B5',
+                                borderRadius: 999,
+                              }}
+                            />
+                          </span>
+                          <span className="ltr-num" style={{ fontSize: 11.5, color: '#334E68', fontWeight: 600 }}>
+                            {faDigits(progress.percent)}٪
+                          </span>
                         </div>
+                      </td>
+                      <td className={`is-center ltr-num${frictions > 0 ? ' is-high' : ' is-muted'}`}>
+                        {faDigits(frictions)}
+                      </td>
+                      {canViewReports && (
+                        <td className={`is-center ltr-num${frRate !== null && frRate >= 0.15 ? ' is-high' : frRate === null ? ' is-muted' : ''}`}>
+                          {frRate !== null ? faRatePct(frRate) : '—'}
+                        </td>
                       )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      <td className="is-center is-muted">{visit.auditorName || '—'}</td>
+                      <td className="is-center is-muted" dir="rtl" style={{ whiteSpace: 'nowrap' }}>
+                        {formatDateShort(visit.startedAt)}
+                      </td>
+                      <td className="is-center">
+                        {locked ? (
+                          <span style={{ fontSize: 11.5, color: '#607586' }}>در انتظار</span>
+                        ) : (
+                          <div className="biz-detail-actions">
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              style={{ minHeight: 28, padding: '0 10px', fontSize: 11.5 }}
+                              onClick={() => onOpenVisit(visit)}
+                            >
+                              {visit.status === 'IN_PROGRESS' ? 'ادامه' : 'مشاهده'}
+                            </button>
+                            {onEditVisit && (visit.status === 'SUBMITTED' || visit.status === 'APPROVED') && (
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                style={{ minHeight: 28, padding: '0 8px' }}
+                                onClick={() => onEditVisit(visit)}
+                                title="ویرایش پاسخ‌ها"
+                              >
+                                <Edit3 size={13} />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
       ) : (
-        <div className="archive-grid">
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
+            gap: 12,
+          }}
+        >
           {filtered.map((visit) => {
             const progress = visitProgress(visit);
             const frictions = visitFrictionCount(visit);
             const style = STATUS_STYLES[visit.status] || STATUS_STYLES.IN_PROGRESS;
+            const locked = !canViewReports && (visit.status === 'SUBMITTED' || visit.status === 'APPROVED');
+            const frRate =
+              visit.status !== 'IN_PROGRESS' && canViewReports
+                ? computeStoreFrictionRate(visit.indicators, visit.responses).total.rate
+                : null;
 
             return (
-              <article key={visit.id} className="archive-card">
-                <div className="archive-card-head">
+              <article
+                key={visit.id}
+                className="bi-panel"
+                style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                   <div>
-                    <h3>{visit.brandName || 'بدون برند'}</h3>
-                    <p>{visit.branchName || 'بدون شعبه'}</p>
+                    <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: '#172F46' }}>
+                      {visit.brandName || 'بدون برند'}
+                    </h3>
+                    <p style={{ margin: '2px 0 0', fontSize: 12, color: '#607586' }}>
+                      {visit.branchName || 'بدون شعبه'}
+                    </p>
                   </div>
                   <span
-                    className="archive-status"
-                    style={{ background: style.bg, color: style.fg }}
+                    style={{
+                      padding: '3px 9px',
+                      borderRadius: 999,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      background: style.bg,
+                      color: style.fg,
+                      whiteSpace: 'nowrap',
+                    }}
                   >
                     {STATUS_LABELS[visit.status] || visit.status}
                   </span>
                 </div>
 
-                <div className="archive-meta">
-                  <span>
-                    <span className="ic-inline" data-tone="sky"><Clock size={14} /></span>
-                    {formatDate(visit.startedAt)}
-                  </span>
-                  {visit.auditorName && <span>ارزیاب: {visit.auditorName}</span>}
-                  {visit.visitCode && (
-                    <span>
-                      کد: <code className="ltr-code">{visit.visitCode}</code>
-                    </span>
-                  )}
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: '#607586' }}>
+                  <span>{visit.auditorName || '—'}</span>
+                  <span dir="rtl">{formatDateShort(visit.startedAt)}</span>
                 </div>
 
-                <div className="archive-progress">
-                  <div className="archive-progress-bar">
-                    <div style={{ width: `${progress.percent}%` }} />
+                <div>
+                  <div style={{ height: 6, borderRadius: 999, background: '#E5EDF2', overflow: 'hidden', marginBottom: 4 }}>
+                    <div
+                      style={{
+                        height: '100%',
+                        width: `${progress.percent}%`,
+                        background: progress.percent === 100 ? '#27997F' : '#2789B5',
+                        borderRadius: 999,
+                      }}
+                    />
                   </div>
-                  <span>
-                    {progress.answered} از {progress.total} سؤال ({progress.percent}%)
-                  </span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#607586' }}>
+                    <span>{faDigits(progress.answered)} از {faDigits(progress.total)} سؤال ({faDigits(progress.percent)}٪)</span>
+                    <span style={{ color: frictions > 0 ? '#C86552' : '#607586', fontWeight: 600 }}>
+                      {faDigits(frictions)} اصطکاک{frRate !== null ? ` · ${faRatePct(frRate)}` : ''}
+                    </span>
+                  </div>
                 </div>
 
-                <div className="archive-stats">
-                  <span className="archive-stat">
-                    <span className="ic-inline" data-tone={frictions > 0 ? 'rose' : 'emerald'}>
-                      <AlertTriangle size={14} />
-                    </span>
-                    {faDigits(frictions)} اصطکاک
-                  </span>
-                  {visit.status !== 'IN_PROGRESS' && canViewReports && (
-                    <span className="archive-stat">
-                      <span className="ic-inline" data-tone="blue">
-                        <CheckCircle2 size={14} />
-                      </span>
-                      نرخ اصطکاک ٪{faDigits(Math.round(computeStoreFrictionRate(visit.indicators, visit.responses).total.rate * 100))}
-                    </span>
-                  )}
-                </div>
-
-                {!canViewReports && (visit.status === 'SUBMITTED' || visit.status === 'APPROVED') ? (
-                  <span className="archive-locked">
-                    {visit.status === 'SUBMITTED' ? 'ارسال شد؛ در انتظار بررسی سرپرست' : 'تأیید شد'}
+                {locked ? (
+                  <span style={{ fontSize: 11.5, color: '#607586', textAlign: 'center', padding: '6px 0' }}>
+                    {visit.status === 'SUBMITTED' ? 'در انتظار بررسی سرپرست' : 'تأیید شد'}
                   </span>
                 ) : (
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <button type="button" className="archive-open" onClick={() => onOpenVisit(visit)} style={{ flex: 1 }}>
-                      <span className="ic-inline" data-tone={visit.status === 'IN_PROGRESS' ? 'emerald' : 'blue'}>
-                        <PlayCircle size={16} />
-                      </span>
-                      {visit.status === 'IN_PROGRESS'
-                        ? 'ادامهٔ تکمیل'
-                        : visit.status === 'REVISION_REQUESTED' && !canViewReports
-                          ? 'اصلاح پرسشنامه'
-                          : 'مشاهدهٔ پرسشنامه'}
+                  <div style={{ display: 'flex', gap: 8, marginTop: 'auto' }}>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      style={{ flex: 1, minHeight: 32, fontSize: 12 }}
+                      onClick={() => onOpenVisit(visit)}
+                    >
+                      {visit.status === 'IN_PROGRESS' ? 'ادامهٔ تکمیل' : 'مشاهده'}
                     </button>
                     {onEditVisit && (visit.status === 'SUBMITTED' || visit.status === 'APPROVED') && (
                       <button
                         type="button"
-                        className="archive-open"
+                        className="btn-secondary"
+                        style={{ minHeight: 32, padding: '0 10px' }}
                         onClick={() => onEditVisit(visit)}
-                        title="بازگشایی برای ویرایش پاسخ‌ها و حذف یا تغییر اصطکاک‌ها"
-                        style={{ flex: '0 0 auto', paddingInline: 12 }}
+                        title="ویرایش پاسخ‌ها"
                       >
-                        <span className="ic-inline" data-tone="amber">
-                          <Edit3 size={15} />
-                        </span>
-                        ویرایش پاسخ‌ها
+                        <Edit3 size={14} />
                       </button>
                     )}
                   </div>
