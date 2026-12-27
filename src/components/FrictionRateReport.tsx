@@ -93,7 +93,7 @@ const ZoneTable: React.FC<{ zones: FrictionRateRow[]; total: FrictionRateRow; to
  * The highest-friction zone sits at 12 o'clock and the rest follow clockwise
  * from highest to lowest, so the shape always "leans" from the top.
  */
-const ZoneRadar: React.FC<{ zones: FrictionRateRow[] }> = ({ zones: unordered }) => {
+export const ZoneRadar: React.FC<{ zones: FrictionRateRow[] }> = ({ zones: unordered }) => {
   // Fixed spoke order, starting at the top and running clockwise: Floor, Services, Team, Product, Cash.
   const zones = [...unordered].sort((a, b) => ZONE_ORDER.indexOf(a.group) - ZONE_ORDER.indexOf(b.group));
   const [active, setActive] = useState<string | null>(null);
