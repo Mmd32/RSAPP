@@ -72,6 +72,7 @@ import {
   Moon,
   ChevronDown,
   Menu,
+  ArrowRight,
 } from 'lucide-react';
 import { groupLabel } from './utils/format';
 import { IndicatorService, buildIndicatorList, isCatalogCleared, type CustomIndicator, type CustomIndicatorInput, type IndicatorEdit, type IndicatorOverride } from './services/indicatorService';
@@ -423,12 +424,35 @@ export const App: React.FC = () => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
 
+  const viewHistoryRef = useRef<ViewMode[]>([]);
+
   const setViewMode = (mode: ViewMode) => {
-    setViewModeState(mode);
+    setViewModeState((prev) => {
+      if (prev !== mode) {
+        const next = [...viewHistoryRef.current, prev];
+        viewHistoryRef.current = next.slice(-20);
+      }
+      return mode;
+    });
     setToolsDropdownOpen(false);
     if (typeof window !== 'undefined') {
       window.location.hash = mode.toLowerCase();
     }
+  };
+
+  const handleGoBack = () => {
+    while (viewHistoryRef.current.length > 0) {
+      const prev = viewHistoryRef.current.pop()!;
+      if (prev !== viewMode && viewAllowed(prev)) {
+        setViewModeState(prev);
+        setToolsDropdownOpen(false);
+        if (typeof window !== 'undefined') {
+          window.location.hash = prev.toLowerCase();
+        }
+        return;
+      }
+    }
+    setViewMode('LANDING');
   };
 
   // Start a new visit for a branch picked in the brand manager or the business report.
@@ -1494,8 +1518,20 @@ export const App: React.FC = () => {
                 colorScheme={themeMode}
               />
             </div>
+            {viewMode !== 'LANDING' && (
+              <button
+                type="button"
+                className="top-nav-back-btn"
+                onClick={handleGoBack}
+                aria-label="بازگشت به صفحه قبل"
+                title="بازگشت"
+              >
+                <ArrowRight size={16} />
+                <span className="top-nav-back-label">بازگشت</span>
+              </button>
+            )}
             <h2 className="top-nav-page-title">
-              {viewMode === 'LANDING' && 'صفحه اصلی'}
+              {viewMode === 'LANDING' && 'نمای کلی'}
               {viewMode === 'WIZARD' && 'ارزیابی جدید'}
               {viewMode === 'AUDIT' &&
                 (activeSession

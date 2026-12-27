@@ -945,6 +945,41 @@ body,
   color: #FFFFFF !important;
 }
 
+/* --- Global Top Navbar Back Button --------------------------------------- */
+.top-nav-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--st-border);
+  background: var(--st-surface);
+  color: var(--st-ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  min-height: 0 !important;
+  box-shadow: var(--st-shadow-xs);
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+.top-nav-back-btn:hover {
+  background: var(--st-accent-soft);
+  border-color: rgba(0, 167, 242, 0.35);
+  color: var(--st-accent);
+  transform: translateX(2px);
+}
+@media (max-width: 520px) {
+  .top-nav-back-btn {
+    padding: 0 8px;
+  }
+  .top-nav-back-label {
+    display: none;
+  }
+}
+
 /* --- Mobile Bottom Tab Bar ----------------------------------------------- */
 .mobile-bottom-tab-bar {
   background: var(--st-surface) !important;
