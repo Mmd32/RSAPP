@@ -1658,27 +1658,29 @@ body,
 }
 .bi-tabs {
   display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  border-bottom: 1px solid #D4E1E9;
-  padding-bottom: 2px;
+  align-items: stretch;
+  gap: 2px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  border-bottom: 1px solid #C9DDE7;
 }
 .bi-tabs button {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 9px 14px;
+  gap: 8px;
+  padding: 8px 14px 11px;
   border: none;
-  border-bottom: 2.5px solid transparent;
+  border-bottom: 3px solid transparent;
   background: transparent;
-  color: #607586;
+  color: #607C8D;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  margin-bottom: -3px;
+  white-space: nowrap;
+  margin-bottom: -1px;
 }
 .bi-tabs button.is-on {
-  color: #172F46;
+  color: #207DA7;
   border-bottom-color: #2789B5;
   font-weight: 700;
 }
@@ -1689,58 +1691,81 @@ body,
 }
 .bi-metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
+  grid-template-columns: 1.28fr repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 1080px) {
+  .bi-metrics { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 }
 .bi-metric {
-  background: #FFFFFF;
-  border: 1px solid #D4E1E9;
-  border-radius: 12px;
-  padding: 15px 16px;
+  min-height: 112px;
+  background: #FBFDFE;
+  border: 1px solid #D0DFE9;
+  border-radius: 10px;
+  padding: 12px 14px;
+  position: relative;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 6px;
+  min-width: 0;
 }
 .bi-metric.is-hero {
-  background: linear-gradient(135deg, #142A42 0%, #1F3F5E 100%);
-  border-color: #1F3F5E;
+  background: #173A54;
+  border-color: #173A54;
   color: #FFFFFF;
+  overflow: hidden;
+  padding: 13px 16px;
+}
+.bi-metric.is-hero::after {
+  content: "";
+  position: absolute;
+  left: -42px;
+  bottom: -66px;
+  width: 175px;
+  height: 175px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 50%;
+  box-shadow: 0 0 0 18px rgba(255, 255, 255, 0.04), 0 0 0 36px rgba(255, 255, 255, 0.03);
+  pointer-events: none;
 }
 .bi-metric__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 600;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
   color: #536E80;
 }
-.bi-metric.is-hero .bi-metric__head { color: rgba(255, 255, 255, 0.85); }
+.bi-metric.is-hero .bi-metric__head { color: #B8D7E7; }
 .bi-metric__icon {
-  width: 28px;
-  height: 28px;
+  width: 31px;
+  height: 31px;
   border-radius: 8px;
-  background: #E8F2F7;
-  color: #2789B5;
+  background: #E5F1F7;
+  color: #408FAE;
   display: grid;
   place-items: center;
   flex-shrink: 0;
 }
-.bi-metric.is-hero .bi-metric__icon { background: rgba(151, 214, 241, 0.2); color: #97D6F1; }
-.bi-metric.is-coral .bi-metric__icon { background: #F6E6DF; color: #C86552; }
+.bi-metric.is-hero .bi-metric__icon { background: rgba(255, 255, 255, 0.1); color: #87D4F0; }
+.bi-metric.is-coral .bi-metric__icon { background: #F8EBE7; color: #C86552; }
 .bi-metric strong {
-  font-size: 28px;
+  font-size: 29px;
   font-weight: 800;
   color: #172F46;
-  line-height: 1.1;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
 }
-.bi-metric.is-hero strong { color: #FFFFFF; }
+.bi-metric.is-hero strong { color: #FFFFFF; font-size: 34px; text-align: right; }
 .bi-metric.is-coral strong { color: #C86552; }
 .bi-metric small {
-  font-size: 11px;
+  font-size: 10.5px;
   color: #607586;
+  line-height: 1.5;
 }
-.bi-metric.is-hero small { color: rgba(255, 255, 255, 0.72); }
+.bi-metric.is-hero small { color: #A5CDDF; }
 .bi-two {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1750,10 +1775,10 @@ body,
   .bi-two { grid-template-columns: 1fr; }
 }
 .bi-panel {
-  background: #FFFFFF;
-  border: 1px solid #D4E1E9;
-  border-radius: 12px;
-  box-shadow: 0 2px 7px rgba(33, 73, 93, 0.04);
+  background: #FBFDFE;
+  border: 1px solid #D0DFE9;
+  border-radius: 11px;
+  box-shadow: 0 2px 7px rgba(33, 73, 93, 0.03);
   overflow: hidden;
 }
 .bi-merge-panel {
