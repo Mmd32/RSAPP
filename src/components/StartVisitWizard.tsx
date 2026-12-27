@@ -32,6 +32,17 @@ import {
   MapPin,
   Tag,
   Sliders,
+  Shirt,
+  ShoppingBag,
+  Gem,
+  ShoppingCart,
+  UtensilsCrossed,
+  Hammer,
+  Sofa,
+  Smartphone,
+  Gamepad2,
+  Dumbbell,
+  Handshake,
 } from 'lucide-react';
 import { faDigits, profileLabel } from '../utils/format';
 import { FB_FORMATS, FB_OUTDOOR, FB_SERVICES, FB_TYPES, describeStoreFormat, sectorHasFormatWorkbooks, storeFormatsFor } from '../data/storeFormats';
@@ -936,47 +947,52 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
           {/* ================================================================ */}
           {step === 4 && (
             <div>
-              <h2 style={{ fontSize: 17, fontWeight: 800, marginBottom: 6 }}>
-                مرحله ۴: {assessmentType === 'STORE' ? 'بخش (سکتور) مورد نظر' : 'مقیاس و رده مرکز خرید'}
+              <h2 className="wizard-step-heading">
+                {assessmentType === 'STORE' ? 'چه سکتوری را ارزیابی می‌کنید؟' : 'مقیاس و رده مرکز خرید'}
               </h2>
+              <p className="wizard-step-sub">
+                {assessmentType === 'STORE'
+                  ? 'سکتور فروشگاه را انتخاب کنید تا پرسشنامه متناسب ساخته شود.'
+                  : 'مقیاس مرکز خرید را انتخاب کنید تا شاخص‌های متناسب اعمال شوند.'}
+              </p>
 
               {assessmentType === 'STORE' ? (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
-                  {[
-                    { code: 'Fashion', label: 'پوشاک' },
-                    { code: 'Shoe_Bag', label: 'کیف و کفش' },
-                    { code: 'Watch_Jewelry', label: 'ساعت، طلا، نقره و جواهرات' },
-                    { code: 'FMCG', label: 'فروشگاه کالاهای تند گردش (سوپرمارکت و هایپرمارکت)' },
-                    { code: 'F_B', label: 'رستوران و کافه' },
-                    { code: 'Hardware', label: 'فروشگاه سخت افزار (ابزارآلات و....)' },
-                    { code: 'Homeware', label: 'لوازم خانگی' },
-                    { code: 'Beauty_Cosmetics', label: 'آرایشی و زیبایی' },
-                    { code: 'Electronics', label: 'الکترونیک و دیجیتال' },
-                    { code: 'Entertainment', label: 'سرگرمی و اسباب‌بازی' },
-                    { code: 'Sports', label: 'فروشگاه کالای ورزشی' },
-                    { code: 'Specialty', label: 'فروشگاه‌های تخصصی' },
-                    { code: 'Services', label: 'فروشگاه خدماتی' },
-                  ].map((bt) => (
-                    <button
-                      key={bt.code}
-                      type="button"
-                      onClick={() => setBusinessType(bt.code as BusinessTypeCode)}
-                      style={{
-                        padding: '10px 12px',
-                        borderRadius: 'var(--rs-radius-control)',
-                        border: `1.5px solid ${businessType === bt.code ? 'var(--rs-color-brand-cyan)' : 'var(--border-subtle)'}`,
-                        background: businessType === bt.code ? 'rgba(0, 167, 242, 0.14)' : 'var(--theme-input-bg)',
-                        color: businessType === bt.code ? 'var(--rs-color-brand-cyan)' : 'var(--theme-text-primary)',
-                        fontSize: 12,
-                        fontWeight: businessType === bt.code ? 700 : 500,
-                        textAlign: 'right',
-                        cursor: 'pointer',
-                        transition: 'all 120ms ease',
-                      }}
-                    >
-                      {bt.label}
-                    </button>
-                  ))}
+                <div className="wizard-sector-grid">
+                  {([
+                    { code: 'Fashion', label: 'پوشاک', Icon: Shirt },
+                    { code: 'Shoe_Bag', label: 'کیف و کفش', Icon: ShoppingBag },
+                    { code: 'Watch_Jewelry', label: 'ساعت، طلا، نقره و جواهرات', Icon: Gem },
+                    { code: 'FMCG', label: 'کالاهای تندگردش (سوپرمارکت و هایپرمارکت)', Icon: ShoppingCart },
+                    { code: 'F_B', label: 'رستوران و کافه', Icon: UtensilsCrossed },
+                    { code: 'Hardware', label: 'فروشگاه سخت‌افزار و ابزارآلات', Icon: Hammer },
+                    { code: 'Homeware', label: 'لوازم خانگی', Icon: Sofa },
+                    { code: 'Beauty_Cosmetics', label: 'آرایشی و زیبایی', Icon: Sparkles },
+                    { code: 'Electronics', label: 'الکترونیک و دیجیتال', Icon: Smartphone },
+                    { code: 'Entertainment', label: 'سرگرمی و اسباب‌بازی', Icon: Gamepad2 },
+                    { code: 'Sports', label: 'فروشگاه کالای ورزشی', Icon: Dumbbell },
+                    { code: 'Specialty', label: 'فروشگاه‌های تخصصی', Icon: Store },
+                    { code: 'Services', label: 'فروشگاه خدماتی', Icon: Handshake },
+                  ] as const).map((bt) => {
+                    const isSelected = businessType === bt.code;
+                    const Icon = bt.Icon;
+                    return (
+                      <button
+                        key={bt.code}
+                        type="button"
+                        onClick={() => setBusinessType(bt.code as BusinessTypeCode)}
+                        aria-pressed={isSelected}
+                        className={`wizard-sector-card ${isSelected ? 'is-selected' : ''}`}
+                      >
+                        <span className="wizard-sector-card__radio" aria-hidden="true">
+                          {isSelected && <Check size={12} strokeWidth={3} />}
+                        </span>
+                        <span className="wizard-sector-card__icon" aria-hidden="true">
+                          <Icon size={24} strokeWidth={1.75} />
+                        </span>
+                        <span className="wizard-sector-card__label">{bt.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

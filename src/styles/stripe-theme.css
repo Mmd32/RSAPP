@@ -675,6 +675,101 @@ body,
 }
 
 /* Location Photo Cards (Step 5) */
+.wizard-step-heading {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--st-ink);
+  margin: 0 0 6px;
+}
+.wizard-step-sub {
+  font-size: 13px;
+  color: var(--st-ink-muted);
+  margin: 0 0 18px;
+}
+
+/* Sector Icon Cards (Step 4 — Exact Mockup Match) */
+.wizard-sector-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.wizard-sector-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 104px;
+  padding: 18px 12px 16px;
+  border-radius: 14px;
+  border: 1.5px solid var(--st-border);
+  background: var(--st-surface);
+  color: var(--st-ink);
+  text-align: center;
+  cursor: pointer;
+  font-family: inherit;
+  box-shadow: var(--st-shadow-xs);
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease, transform 140ms ease;
+}
+.wizard-sector-card:hover {
+  border-color: rgba(0, 167, 242, 0.45);
+  box-shadow: var(--st-shadow-sm);
+  transform: translateY(-2px);
+}
+.wizard-sector-card.is-selected {
+  border-color: var(--st-sky-pill);
+  background: var(--st-accent-soft);
+  box-shadow: 0 0 0 1px rgba(106, 184, 222, 0.35);
+}
+.wizard-sector-card__radio {
+  position: absolute;
+  top: 10px;
+  inset-inline-start: 10px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--st-border-strong);
+  background: var(--st-surface);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.wizard-sector-card.is-selected .wizard-sector-card__radio {
+  background: #3B8FB8;
+  border-color: #3B8FB8;
+}
+.wizard-sector-card__icon {
+  color: var(--st-ink-body);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 140ms ease, transform 160ms ease;
+}
+.wizard-sector-card.is-selected .wizard-sector-card__icon {
+  color: #2B7DA5;
+  transform: scale(1.06);
+}
+.wizard-sector-card__label {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--st-ink);
+}
+.wizard-sector-card.is-selected .wizard-sector-card__label {
+  color: #0F233A;
+}
+[data-theme='dark'] .wizard-sector-card.is-selected .wizard-sector-card__label {
+  color: #E6F4FC;
+}
+@media (max-width: 760px) {
+  .wizard-sector-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .wizard-loc-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
