@@ -73,6 +73,7 @@ import {
   ChevronDown,
   Menu,
   ArrowRight,
+  Filter,
 } from 'lucide-react';
 import { groupLabel } from './utils/format';
 import { IndicatorService, buildIndicatorList, isCatalogCleared, type CustomIndicator, type CustomIndicatorInput, type IndicatorEdit, type IndicatorOverride } from './services/indicatorService';
@@ -2132,7 +2133,10 @@ export const App: React.FC = () => {
           {viewMode === 'REPORT' && reportVisit && finishedVisits.length > 1 && (
             <div className="page" style={{ maxWidth: 1320, margin: '0 auto', paddingBottom: 0, paddingTop: 6 }}>
               <div className="bi-filters">
-                <span className="bi-filter-label">محدوده گزارش</span>
+                <span className="bi-filter-label">
+                  <Filter size={14} />
+                  محدوده گزارش
+                </span>
                 <div className="bi-scope-control">
                   <label className="bi-filter-label" htmlFor="store-report-select">فروشگاه</label>
                   <select
@@ -2143,7 +2147,7 @@ export const App: React.FC = () => {
                   >
                     {finishedVisits.map((v) => (
                       <option key={v.id} value={v.id}>
-                        {v.brandName} — {v.branchName} · {new Date(v.completedAt || v.startedAt).toLocaleDateString('fa-IR')}
+                        {v.brandName} — {v.branchName}
                       </option>
                     ))}
                   </select>
@@ -2152,7 +2156,7 @@ export const App: React.FC = () => {
                   <span className="bi-chip">
                     {reportVisit.status === 'APPROVED' ? 'تأییدشده' : 'در انتظار تأیید'}
                   </span>
-                  <span className="bi-chip">
+                  <span className="bi-chip" dir="rtl">
                     {new Date(reportVisit.completedAt || reportVisit.startedAt).toLocaleDateString('fa-IR')}
                   </span>
                 </div>
