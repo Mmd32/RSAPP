@@ -39,12 +39,34 @@ const STATUS_LABELS: Record<VisitStatus, string> = {
   REVISION_REQUESTED: 'نیازمند اصلاح',
 };
 
-const STATUS_STYLES: Record<VisitStatus, { bg: string; fg: string }> = {
-  IN_PROGRESS: { bg: '#FEF3C7', fg: '#92400E' },
-  SUBMITTED: { bg: '#E5F1F7', fg: '#207DA7' },
-  APPROVED: { bg: '#E3F2EB', fg: '#27997F' },
-  REVISION_REQUESTED: { bg: '#F8EBE7', fg: '#C86552' },
+const STATUS_STYLES: Record<VisitStatus, { bg: string; fg: string; accent: string }> = {
+  IN_PROGRESS: { bg: '#FEF3C7', fg: '#92400E', accent: '#E09F3E' },
+  SUBMITTED: { bg: '#E5F1F7', fg: '#207DA7', accent: '#2789B5' },
+  APPROVED: { bg: '#E3F2EB', fg: '#27997F', accent: '#27997F' },
+  REVISION_REQUESTED: { bg: '#F8EBE7', fg: '#C86552', accent: '#C86552' },
 };
+
+const SECTOR_PHOTO: Record<string, string> = {
+  Fashion: '/images/sector-fashion.jpg',
+  Shoe_Bag: '/images/sector-shoe-bag.jpg',
+  Watch_Jewelry: '/images/sector-watch-jewelry.jpg',
+  FMCG: '/images/sector-fmcg.jpg',
+  F_B: '/images/sector-fb.jpg',
+  Hardware: '/images/sector-hardware.jpg',
+  Homeware: '/images/sector-homeware.jpg',
+  Beauty_Cosmetics: '/images/sector-beauty.jpg',
+  Electronics: '/images/sector-electronics.jpg',
+  Entertainment: '/images/sector-entertainment.jpg',
+  Sports: '/images/sector-sports.jpg',
+  Specialty: '/images/sector-specialty.jpg',
+  Services: '/images/sector-services.jpg',
+};
+
+function visitPhoto(v: VisitSession): string {
+  if (v.assessmentType === 'MALL') return '/images/loc-mall.jpg';
+  const bt = v.businessType || (v as any).profile?.businessType;
+  return (bt && SECTOR_PHOTO[bt]) || '/images/sector-fashion.jpg';
+}
 
 function formatDateShort(value?: string): string {
   if (!value) return '—';
@@ -469,8 +491,10 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
-            gap: 12,
+            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
+            gap: 14,
+            width: '100%',
+            boxSizing: 'border-box',
           }}
         >
           {filtered.map((visit) => {
@@ -487,83 +511,168 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
               <article
                 key={visit.id}
                 className="bi-panel"
-                style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  overflow: 'hidden',
+                  borderTop: `3px solid ${style.accent}`,
+                  minWidth: 0,
+                  boxSizing: 'border-box',
+                }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                  <div>
-                    <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: '#172F46' }}>
-                      {visit.brandName || 'بدون برند'}
-                    </h3>
-                    <p style={{ margin: '2px 0 0', fontSize: 12, color: '#607586' }}>
-                      {visit.branchName || 'بدون شعبه'}
-                    </p>
-                  </div>
-                  <span
-                    style={{
-                      padding: '3px 9px',
-                      borderRadius: 999,
-                      fontSize: 11,
-                      fontWeight: 700,
-                      background: style.bg,
-                      color: style.fg,
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {STATUS_LABELS[visit.status] || visit.status}
-                  </span>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: '#607586' }}>
-                  <span>{visit.auditorName || '—'}</span>
-                  <span dir="rtl">{formatDateShort(visit.startedAt)}</span>
-                </div>
-
-                <div>
-                  <div style={{ height: 6, borderRadius: 999, background: '#E5EDF2', overflow: 'hidden', marginBottom: 4 }}>
-                    <div
+                <div style={{ padding: '14px 16px 12px', display: 'flex', flexDirection: 'column', gap: 12, flex: 1 }}>
+                  {/* Header: sector thumbnail + brand/branch + status pill */}
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0 }}>
+                    <img
+                      src={visitPhoto(visit)}
+                      alt=""
                       style={{
-                        height: '100%',
-                        width: `${progress.percent}%`,
-                        background: progress.percent === 100 ? '#27997F' : '#2789B5',
-                        borderRadius: 999,
+                        width: 42,
+                        height: 42,
+                        borderRadius: 10,
+                        objectFit: 'cover',
+                        flexShrink: 0,
+                        border: '1px solid #D9E5EC',
                       }}
                     />
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#607586' }}>
-                    <span>{faDigits(progress.answered)} از {faDigits(progress.total)} سؤال ({faDigits(progress.percent)}٪)</span>
-                    <span style={{ color: frictions > 0 ? '#C86552' : '#607586', fontWeight: 600 }}>
-                      {faDigits(frictions)} اصطکاک{frRate !== null ? ` · ${faRatePct(frRate)}` : ''}
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <h3
+                        style={{
+                          margin: 0,
+                          fontSize: 14.5,
+                          fontWeight: 800,
+                          color: '#172F46',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          unicodeBidi: 'plaintext',
+                          textAlign: 'right',
+                        }}
+                      >
+                        {visit.brandName || 'بدون برند'}
+                      </h3>
+                      <p
+                        style={{
+                          margin: '2px 0 0',
+                          fontSize: 12,
+                          color: '#607586',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          unicodeBidi: 'plaintext',
+                          textAlign: 'right',
+                        }}
+                      >
+                        {visit.branchName || 'بدون شعبه'}
+                      </p>
+                    </div>
+                    <span
+                      style={{
+                        padding: '3px 8px',
+                        borderRadius: 999,
+                        fontSize: 10.5,
+                        fontWeight: 700,
+                        background: style.bg,
+                        color: style.fg,
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {STATUS_LABELS[visit.status] || visit.status}
                     </span>
                   </div>
-                </div>
 
-                {locked ? (
-                  <span style={{ fontSize: 11.5, color: '#607586', textAlign: 'center', padding: '6px 0' }}>
-                    {visit.status === 'SUBMITTED' ? 'در انتظار بررسی سرپرست' : 'تأیید شد'}
-                  </span>
-                ) : (
-                  <div style={{ display: 'flex', gap: 8, marginTop: 'auto' }}>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      style={{ flex: 1, minHeight: 32, fontSize: 12 }}
-                      onClick={() => onOpenVisit(visit)}
-                    >
-                      {visit.status === 'IN_PROGRESS' ? 'ادامهٔ تکمیل' : 'مشاهده'}
-                    </button>
-                    {onEditVisit && (visit.status === 'SUBMITTED' || visit.status === 'APPROVED') && (
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        style={{ minHeight: 32, padding: '0 10px' }}
-                        onClick={() => onEditVisit(visit)}
-                        title="ویرایش پاسخ‌ها"
-                      >
-                        <Edit3 size={14} />
-                      </button>
+                  {/* Clean meta row */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11.5, color: '#607586', gap: 8 }}>
+                    <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', unicodeBidi: 'plaintext' }}>
+                      {visit.auditorName || '—'}
+                    </span>
+                    <span dir="rtl" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+                      {formatDateShort(visit.startedAt)}
+                    </span>
+                  </div>
+
+                  {/* Structured stats bar */}
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: frRate !== null ? '1fr 1fr 1fr' : '1fr 1fr',
+                      gap: 6,
+                      background: '#F3F8FB',
+                      border: '1px solid #E1EBF2',
+                      borderRadius: 9,
+                      padding: '8px 10px',
+                      textAlign: 'center',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontSize: 10, color: '#607586' }}>پیشرفت</div>
+                      <div className="ltr-num" style={{ fontSize: 13, fontWeight: 800, color: '#172F46' }}>
+                        {faDigits(progress.percent)}٪
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 10, color: '#607586' }}>اصطکاک</div>
+                      <div className="ltr-num" style={{ fontSize: 13, fontWeight: 800, color: frictions > 0 ? '#C86552' : '#172F46' }}>
+                        {faDigits(frictions)}
+                      </div>
+                    </div>
+                    {frRate !== null && (
+                      <div>
+                        <div style={{ fontSize: 10, color: '#607586' }}>نرخ</div>
+                        <div className="ltr-num" style={{ fontSize: 13, fontWeight: 800, color: frRate >= 0.15 ? '#C86552' : '#27997F' }}>
+                          {faRatePct(frRate)}
+                        </div>
+                      </div>
                     )}
                   </div>
-                )}
+
+                  {/* Progress line */}
+                  <div>
+                    <div style={{ height: 5, borderRadius: 999, background: '#E5EDF2', overflow: 'hidden' }}>
+                      <div
+                        style={{
+                          height: '100%',
+                          width: `${progress.percent}%`,
+                          background: progress.percent === 100 ? '#27997F' : '#2789B5',
+                          borderRadius: 999,
+                        }}
+                      />
+                    </div>
+                    <div style={{ fontSize: 10.5, color: '#607586', marginTop: 4, textAlign: 'right' }}>
+                      {faDigits(progress.answered)} از {faDigits(progress.total)} سؤال
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  {locked ? (
+                    <span style={{ fontSize: 11.5, color: '#607586', textAlign: 'center', padding: '6px 0', marginTop: 'auto' }}>
+                      {visit.status === 'SUBMITTED' ? 'در انتظار بررسی سرپرست' : 'تأیید شد'}
+                    </span>
+                  ) : (
+                    <div style={{ display: 'flex', gap: 8, marginTop: 'auto' }}>
+                      <button
+                        type="button"
+                        className={visit.status === 'IN_PROGRESS' ? 'btn-primary bi-btn-primary' : 'btn-secondary'}
+                        style={{ flex: 1, minHeight: 33, fontSize: 12, justifyContent: 'center' }}
+                        onClick={() => onOpenVisit(visit)}
+                      >
+                        {visit.status === 'IN_PROGRESS' ? 'ادامهٔ تکمیل' : 'مشاهده'}
+                      </button>
+                      {onEditVisit && (visit.status === 'SUBMITTED' || visit.status === 'APPROVED') && (
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          style={{ minHeight: 33, padding: '0 10px' }}
+                          onClick={() => onEditVisit(visit)}
+                          title="ویرایش پاسخ‌ها"
+                        >
+                          <Edit3 size={14} />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
               </article>
             );
           })}
