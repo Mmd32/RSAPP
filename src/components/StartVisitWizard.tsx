@@ -963,7 +963,7 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
                     { code: 'Shoe_Bag', label: 'کیف و کفش', Icon: ShoppingBag, photo: '/images/sector-shoe-bag.jpg' },
                     { code: 'Watch_Jewelry', label: 'ساعت، طلا، نقره و جواهرات', Icon: Gem, photo: '/images/sector-watch-jewelry.jpg' },
                     { code: 'FMCG', label: 'کالاهای تندگردش (سوپرمارکت و هایپرمارکت)', Icon: ShoppingCart, photo: '/images/sector-fmcg.jpg' },
-                    { code: 'F_B', label: 'رستوران و کافه', Icon: UtensilsCrossed, photo: undefined },
+                    { code: 'F_B', label: 'رستوران و کافه', Icon: UtensilsCrossed, photo: '/images/sector-fb.jpg' },
                     { code: 'Hardware', label: 'فروشگاه سخت‌افزار و ابزارآلات', Icon: Hammer, photo: undefined },
                     { code: 'Homeware', label: 'لوازم خانگی', Icon: Sofa, photo: '/images/sector-homeware.jpg' },
                     { code: 'Beauty_Cosmetics', label: 'آرایشی و زیبایی', Icon: Sparkles, photo: undefined },
