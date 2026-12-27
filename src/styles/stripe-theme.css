@@ -967,7 +967,15 @@ body,
   color: #FFFFFF !important;
 }
 
-/* --- Global Top Navbar Back Button --------------------------------------- */
+/* --- Global Right-Aligned Back Bar --------------------------------------- */
+.page-back-bar {
+  display: flex;
+  justify-content: flex-start; /* right side in RTL */
+  align-items: center;
+  padding: 14px 24px 0;
+  max-width: 1220px;
+  margin: 0 auto;
+}
 .top-nav-back-btn {
   display: inline-flex;
   align-items: center;

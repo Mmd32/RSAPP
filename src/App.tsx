@@ -1518,18 +1518,6 @@ export const App: React.FC = () => {
                 colorScheme={themeMode}
               />
             </div>
-            {viewMode !== 'LANDING' && (
-              <button
-                type="button"
-                className="top-nav-back-btn"
-                onClick={handleGoBack}
-                aria-label="بازگشت به صفحه قبل"
-                title="بازگشت"
-              >
-                <ArrowRight size={16} />
-                <span className="top-nav-back-label">بازگشت</span>
-              </button>
-            )}
             <h2 className="top-nav-page-title">
               {viewMode === 'LANDING' && 'نمای کلی'}
               {viewMode === 'WIZARD' && 'ارزیابی جدید'}
@@ -1646,6 +1634,20 @@ export const App: React.FC = () => {
 
       {/* Main View Router */}
       <main>
+        {viewMode !== 'LANDING' && (
+          <div className="page-back-bar">
+            <button
+              type="button"
+              className="top-nav-back-btn"
+              onClick={handleGoBack}
+              aria-label="بازگشت به صفحه قبل"
+              title="بازگشت"
+            >
+              <ArrowRight size={16} />
+              <span className="top-nav-back-label">بازگشت</span>
+            </button>
+          </div>
+        )}
         {/* Section 21: Resume Visit Prompt Modal */}
         {resumeCandidate && !activeSession && (
           <div className="friction-sheet-backdrop" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
