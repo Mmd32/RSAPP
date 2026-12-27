@@ -622,16 +622,6 @@ export const VisitReportView: React.FC<VisitReportViewProps> = ({
                 اصطکاک‌های شناسایی‌شده
               </h3>
             </div>
-
-            {onCreateCorrectiveAction && selectedFrictionIds.size > 0 && (
-              <button
-                onClick={handleBatchCreateAction}
-                className="btn-primary"
-                style={{ fontSize: 12, padding: '6px 14px' }}
-              >
-                ایجاد اقدام اصلاحی برای ({selectedFrictionIds.size}) مورد انتخاب‌شده
-              </button>
-            )}
           </div>
 
           <p style={{ fontSize: 13, color: 'var(--theme-text-muted)', marginBottom: 16, maxWidth: 680, lineHeight: 1.7 }}>
@@ -644,14 +634,13 @@ export const VisitReportView: React.FC<VisitReportViewProps> = ({
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               {orderedFindings.map((finding, idx) => {
                 const { indicator, response } = finding;
-                const isSelected = selectedFrictionIds.has(indicator.id);
                 // Frictions are yes/no; one colour for all of them.
                 const severityColor = 'var(--friction-high)';
 
                 return (
                   <div
                     key={indicator.id}
-                    className={`finding-card ${isSelected ? 'selected' : ''}`}
+                    className="finding-card"
                     style={
                       {
                         '--severity-color': severityColor,
@@ -660,15 +649,6 @@ export const VisitReportView: React.FC<VisitReportViewProps> = ({
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        {onCreateCorrectiveAction && (
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => toggleSelectFriction(indicator.id)}
-                            title="انتخاب جهت اقدام مشترک"
-                            style={{ width: 16, height: 16, cursor: 'pointer', accentColor: 'var(--rs-color-brand-cyan)' }}
-                          />
-                        )}
                         <span
                           style={{
                             background: severityColor,
@@ -688,32 +668,6 @@ export const VisitReportView: React.FC<VisitReportViewProps> = ({
                         </span>
                         <span className="indicator-code-badge">{indicator.code}</span>
                         <span style={{ fontWeight: 800, fontSize: 16, color: 'var(--theme-text-primary)' }}>{indicator.subject}</span>
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        {onCreateCorrectiveAction && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onCreateCorrectiveAction({
-                                title: `رفع اصطکاک: ${indicator.code} - ${indicator.subject}`,
-                                indicatorCode: indicator.code,
-                                description: indicator.statement + (response.comment ? `\nتوضیح ارزیاب: ${response.comment}` : ''),
-                                priority: 'MEDIUM', // set the real priority in the action hub
-                                branchName: visit.branchName,
-                                brandName: visit.brandName,
-                                visitId: visit.id,
-                                beforePhotos: response.photos || [],
-                                department: 'Operations',
-                              })
-                            }
-                            className="btn-secondary"
-                            style={{ fontSize: 11, padding: '5px 10px', minHeight: 28 }}
-                          >
-                            <Sliders size={12} color="var(--rs-color-brand-cyan)" />
-                            <span>تبدیل به اقدام اصلاحی</span>
-                          </button>
-                        )}
                       </div>
                     </div>
 
@@ -791,7 +745,7 @@ export const VisitReportView: React.FC<VisitReportViewProps> = ({
               </span>
             </div>
             <p style={{ fontSize: 11, color: 'var(--theme-text-muted)', maxWidth: 620, lineHeight: 1.6, margin: 0 }}>
-              این گزارش بر مبنای بانک شاخص‌های استاندارد و موتور قواعد پویای ریتیل سلوشنز تولید شده است. نرخ اصطکاک هر منطقه و موضوع از تقسیم تعداد اصطکاک‌ها بر تعداد شاخص‌های همان بخش (منهای غیرقابل ارزیابی) به‌دست آمده و شاخص‌های غیرقابل اعمال (N/A) به طور کامل از مخرج کسر محاسباتی حذف گردیده‌اند. کلیه اصطکاک‌های کلیدی وارد چرخه اقدامات اصلاحی شده‌اند.
+              این گزارش بر مبنای بانک شاخص‌های استاندارد و موتور قواعد پویای ریتیل سلوشنز تولید شده است. نرخ اصطکاک هر منطقه و موضوع از تقسیم تعداد اصطکاک‌ها بر تعداد شاخص‌های همان بخش (منهای غیرقابل ارزیابی) به‌دست آمده و شاخص‌های غیرقابل اعمال (N/A) به طور کامل از مخرج کسر محاسباتی حذف گردیده‌اند.
             </p>
           </div>
 

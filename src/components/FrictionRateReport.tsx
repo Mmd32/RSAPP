@@ -476,20 +476,21 @@ export const ZoneSection: React.FC<{
             <ZoneRadar zones={rate.zones} />
           </div>
         ) : (
-          <div className="fr-table-wrap" style={{ marginTop: 6 }}>
-            <table className="fr-table" style={{ width: '100%' }}>
+          <div className="zone-bar-wrap">
+            <table className="zone-bar-table">
               <thead>
                 <tr>
-                  <th scope="col">ناحیه</th>
-                  <th scope="col">شاخص‌ها</th>
-                  <th scope="col" title="تعداد اصطکاک">
-                    FR
-                  </th>
-                  <th scope="col" title="غیرقابل ارزیابی">
-                    N/A
-                  </th>
-                  <th scope="col" style={{ minWidth: 160 }}>
-                    نرخ اصطکاک
+                  <th scope="col" className="is-start">ناحیه</th>
+                  <th scope="col" className="is-center">شاخص‌ها</th>
+                  <th scope="col" className="is-center" title="تعداد اصطکاک">FR</th>
+                  <th scope="col" className="is-center" title="غیرقابل ارزیابی">N/A</th>
+                  <th scope="col" className="zone-bar-col">
+                    <span className="zone-bar-axis-title">نرخ اصطکاک</span>
+                    <span className="zone-bar-axis-ticks ltr-num" aria-hidden="true">
+                      <span>{faRate(0)}</span>
+                      <span>{faRate(scaleMax / 2)}</span>
+                      <span>{faRate(scaleMax)}</span>
+                    </span>
                   </th>
                 </tr>
               </thead>
@@ -500,66 +501,29 @@ export const ZoneSection: React.FC<{
                   const isHigh = z.rate >= 0.12;
                   return (
                     <tr key={z.key}>
-                      <th scope="row">
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-                          <span
-                            style={{
-                              width: 30,
-                              height: 30,
-                              borderRadius: 9,
-                              background: '#F1F5F9',
-                              color: '#334155',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              flexShrink: 0,
-                            }}
-                          >
-                            <Icon size={15} />
-                          </span>
-                          <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                            <span style={{ fontWeight: 600, color: '#0F172A' }}>{groupLabel(z.group)}</span>
-                            <small style={{ fontSize: 10.5, color: '#94A3B8', fontWeight: 400 }}>{z.group}</small>
-                          </span>
+                      <td className="zone-bar-name">
+                        <span className="zone-bar-icon">
+                          <Icon size={15} />
                         </span>
-                      </th>
-                      <td className="ltr-num">{faDigits(z.indicators)}</td>
-                      <td className="ltr-num" style={{ color: z.frictions > 0 ? '#C25949' : '#64748B', fontWeight: 600 }}>
+                        <span className="zone-bar-labels">
+                          <span className="zone-bar-fa">{groupLabel(z.group)}</span>
+                          <span className="zone-bar-en">{z.group}</span>
+                        </span>
+                      </td>
+                      <td className="is-center ltr-num">{faDigits(z.indicators)}</td>
+                      <td className={`is-center ltr-num${z.frictions > 0 ? ' is-fr' : ' is-zero'}`}>
                         {faDigits(z.frictions)}
                       </td>
-                      <td className="ltr-num" style={{ color: '#64748B' }}>
-                        {faDigits(z.notApplicable)}
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <span
-                            className="ltr-num"
-                            style={{
-                              minWidth: 44,
-                              fontWeight: 700,
-                              fontSize: 12.5,
-                              color: isHigh ? '#C25949' : '#0F172A',
-                            }}
-                          >
+                      <td className="is-center ltr-num is-muted">{faDigits(z.notApplicable)}</td>
+                      <td className="zone-bar-col">
+                        <div className="zone-bar-cell">
+                          <span className={`zone-bar-pct ltr-num${isHigh ? ' is-high' : ''}`}>
                             {faRate(z.rate)}
                           </span>
-                          <span
-                            style={{
-                              flex: 1,
-                              height: 9,
-                              borderRadius: 999,
-                              background: '#F1F5F9',
-                              overflow: 'hidden',
-                            }}
-                          >
+                          <span className="zone-bar-track">
                             <span
-                              style={{
-                                display: 'block',
-                                height: '100%',
-                                width: `${z.rate > 0 ? Math.max(barPct, 4) : 0}%`,
-                                borderRadius: 999,
-                                background: isHigh ? '#C25949' : '#4E94B8',
-                              }}
+                              className={`zone-bar-fill${isHigh ? ' is-high' : ''}`}
+                              style={{ width: `${z.rate > 0 ? Math.max(barPct, 3) : 0}%` }}
                             />
                           </span>
                         </div>
@@ -570,39 +534,20 @@ export const ZoneSection: React.FC<{
               </tbody>
               <tfoot>
                 <tr>
-                  <th scope="row" style={{ fontWeight: 700, color: '#0F172A' }}>
-                    {totalLabel}
-                  </th>
-                  <td className="ltr-num" style={{ fontWeight: 700 }}>
-                    {faDigits(rate.total.indicators)}
-                  </td>
-                  <td className="ltr-num" style={{ fontWeight: 700, color: '#C25949' }}>
+                  <td className="zone-bar-total-label">{totalLabel}</td>
+                  <td className="is-center ltr-num">{faDigits(rate.total.indicators)}</td>
+                  <td className={`is-center ltr-num${rate.total.frictions > 0 ? ' is-fr' : ' is-zero'}`}>
                     {faDigits(rate.total.frictions)}
                   </td>
-                  <td className="ltr-num" style={{ fontWeight: 700 }}>
-                    {faDigits(rate.total.notApplicable)}
-                  </td>
-                  <td>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <span className="ltr-num" style={{ minWidth: 44, fontWeight: 800, fontSize: 13, color: '#1D2E42' }}>
-                        {faRate(rate.total.rate)}
-                      </span>
-                      <span
-                        style={{
-                          flex: 1,
-                          height: 9,
-                          borderRadius: 999,
-                          background: '#E2E8F0',
-                          overflow: 'hidden',
-                        }}
-                      >
+                  <td className="is-center ltr-num is-muted">{faDigits(rate.total.notApplicable)}</td>
+                  <td className="zone-bar-col">
+                    <div className="zone-bar-cell">
+                      <span className="zone-bar-pct ltr-num is-total">{faRate(rate.total.rate)}</span>
+                      <span className="zone-bar-track is-total">
                         <span
+                          className="zone-bar-fill is-total"
                           style={{
-                            display: 'block',
-                            height: '100%',
-                            width: `${rate.total.rate > 0 ? Math.max(Math.min(100, (rate.total.rate / scaleMax) * 100), 4) : 0}%`,
-                            borderRadius: 999,
-                            background: '#1D2E42',
+                            width: `${rate.total.rate > 0 ? Math.max(Math.min(100, (rate.total.rate / scaleMax) * 100), 3) : 0}%`,
                           }}
                         />
                       </span>
