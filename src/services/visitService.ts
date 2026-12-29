@@ -169,3 +169,45 @@ export function visitProgress(visit: VisitSession): { answered: number; total: n
 export function visitFrictionCount(visit: VisitSession): number {
   return Object.values(visit.responses || {}).filter((r) => r.answerState === 'FRICTION').length;
 }
+
+export function visitPhotoCount(visit: VisitSession): number {
+  return Object.values(visit.responses || {}).reduce((sum, r) => sum + (r.photos?.length || 0), 0);
+}
+
+/** Rough estimate of server storage used by a visit document + its evidence photos. */
+export function estimateVisitBytes(visit: VisitSession): number {
+  const indicatorBytes = (visit.indicators?.length || 0) * 650;
+  const responseBytes = Object.values(visit.responses || {}).reduce((sum, r) => {
+    return sum + 180 + (r.comment?.length || 0) * 2 + (r.recommendation?.length || 0) * 2;
+  }, 0);
+  const photoBytes = visitPhotoCount(visit) * 320 * 1024;
+  return indicatorBytes + responseBytes + photoBytes;
+}
+
+export function formatStorageBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} بایت`;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} کیلوبایت`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} مگابایت`;
+}
+
+/** Permanently deletes one or more visits (and their stored evidence photos) from the server. */
+export async function deleteVisits(
+  ids: string[],
+  tenantId: string
+): Promise<{ deleted: number; deletedPhotos: number; ids: string[] }> {
+  const res = await apiFetch('/visits/bulk-delete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids }),
+    tenantId,
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(body?.error || `حذف انجام نشد (HTTP ${res.status})`);
+  }
+  return {
+    deleted: Number(body?.deleted ?? 0),
+    deletedPhotos: Number(body?.deletedPhotos ?? 0),
+    ids: Array.isArray(body?.ids) ? body.ids : [],
+  };
+}

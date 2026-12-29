@@ -15,7 +15,7 @@ import { ReviewQueue } from './components/ReviewQueue';
 import { StoreService } from './services/storeService';
 import { BrandService, canonicalizeVisits, type Brand } from './services/brandService';
 import { apiFetch } from './services/apiClient';
-import { VisitSync, fetchPastVisits } from './services/visitService';
+import { VisitSync, fetchPastVisits, deleteVisits } from './services/visitService';
 import { flushPendingPhotos } from './services/photoService';
 import { FormOverview } from './components/FormOverview';
 import { QuestionCard } from './components/QuestionCard';
@@ -25,7 +25,7 @@ import { ComparisonEngine } from './engine/comparisonEngine';
 import { getVisitScore } from './engine/scoringEngine';
 import { FilterEmptyState } from './components/FilterEmptyState';
 import { UserManagement } from './components/UserManagement';
-import { ToastHost } from './components/ui/Toast';
+import { ToastHost, showToast } from './components/ui/Toast';
 import { ChangePasswordScreen } from './components/auth/AuthScreen';
 import { useAuth } from './auth/AuthContext';
 import { capabilities } from './auth/roles';
@@ -2232,6 +2232,21 @@ export const App: React.FC = () => {
               onRefresh={loadPastVisits}
               onOpenVisit={handleOpenArchivedVisit}
               onEditVisit={can.fieldWork && can.review ? handleEditVisit : undefined}
+              onDeleteVisits={
+                can.review
+                  ? async (ids: string[]) => {
+                      const result = await deleteVisits(ids, currentTenantId);
+                      const removed = new Set(result.ids);
+                      setPastVisits((prev) => prev.filter((v) => !removed.has(v.id)));
+                      if (activeSession && removed.has(activeSession.id)) {
+                        setActiveSession(null);
+                      }
+                      const photoNote = result.deletedPhotos > 0 ? ` و ${result.deletedPhotos} عکس` : '';
+                      showToast(`${result.deleted} پرسشنامه${photoNote} با موفقیت حذف شد.`, 'success');
+                      return result;
+                    }
+                  : undefined
+              }
               canViewReports={can.reports}
               initialStatusFilter={archiveInitialStatus}
             />

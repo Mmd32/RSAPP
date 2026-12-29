@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { VisitSession, VisitStatus } from '../types';
-import { visitProgress, visitFrictionCount } from '../services/visitService';
+import {
+  visitProgress,
+  visitFrictionCount,
+  visitPhotoCount,
+  estimateVisitBytes,
+  formatStorageBytes,
+} from '../services/visitService';
 import { computeStoreFrictionRate } from '../engine/frModel';
 import { faDigits } from '../utils/format';
 import {
@@ -17,6 +23,10 @@ import {
   Filter,
   Archive,
   PlayCircle,
+  Trash2,
+  X,
+  HardDrive,
+  Loader2,
 } from 'lucide-react';
 
 interface VisitArchiveProps {
@@ -26,6 +36,8 @@ interface VisitArchiveProps {
   onRefresh: () => void;
   onOpenVisit: (visit: VisitSession) => void;
   onEditVisit?: (visit: VisitSession) => void;
+  /** Permanently deletes one or more questionnaires (plus stored photos) to free storage. */
+  onDeleteVisits?: (ids: string[]) => Promise<{ deleted: number; deletedPhotos: number; ids: string[] }>;
   /** Without report access a finished questionnaire is listed but not opened, and no score is shown. */
   canViewReports?: boolean;
   /** Optional initial status filter (e.g. 'APPROVED' when opened from the dashboard KPI). */
@@ -92,6 +104,7 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
   onRefresh,
   onOpenVisit,
   onEditVisit,
+  onDeleteVisits,
   canViewReports = true,
   initialStatusFilter = 'ALL',
 }) => {
@@ -103,6 +116,67 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
   const [brandFilter, setBrandFilter] = useState<string>('ALL');
   // Default to clean high-density BI table view; cards available via segmented toggle.
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
+  // Selection & bulk-delete state (for freeing server & database storage)
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [confirmDeleteIds, setConfirmDeleteIds] = useState<string[] | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const clearSelection = () => {
+    setSelectedIds(new Set());
+  };
+
+  const selectAllFiltered = () => {
+    setSelectMode(true);
+    setSelectedIds(new Set(filtered.map((v) => v.id)));
+  };
+
+  const selectIncompleteDrafts = () => {
+    setSelectMode(true);
+    const draftIds = visits
+      .filter((v) => v.status === 'IN_PROGRESS' && visitProgress(v).percent < 50)
+      .map((v) => v.id);
+    setSelectedIds(new Set(draftIds));
+  };
+
+  const openDeleteConfirm = (ids: string[]) => {
+    if (!ids.length) return;
+    setDeleteError(null);
+    setConfirmDeleteIds(ids);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!onDeleteVisits || !confirmDeleteIds?.length) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      const result = await onDeleteVisits(confirmDeleteIds);
+      const removed = new Set(result.ids);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        removed.forEach((id) => next.delete(id));
+        return next;
+      });
+      setConfirmDeleteIds(null);
+      if (removed.size > 0 && selectedIds.size <= removed.size) {
+        setSelectMode(false);
+      }
+    } catch (e: any) {
+      setDeleteError(e?.message || 'حذف پرسشنامه‌ها با خطا مواجه شد.');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const brandOptions = useMemo(() => {
     const names = new Set<string>();
@@ -141,28 +215,102 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
     });
   }, [visits, search, statusFilter, brandFilter]);
 
+  const allFilteredSelected =
+    filtered.length > 0 && filtered.every((v) => selectedIds.has(v.id));
+
+  const selectedVisits = useMemo(
+    () => visits.filter((v) => selectedIds.has(v.id)),
+    [visits, selectedIds]
+  );
+
+  const selectedStats = useMemo(() => {
+    let photos = 0;
+    let bytes = 0;
+    selectedVisits.forEach((v) => {
+      photos += visitPhotoCount(v);
+      bytes += estimateVisitBytes(v);
+    });
+    return { count: selectedVisits.length, photos, bytes };
+  }, [selectedVisits]);
+
+  const confirmVisits = useMemo(() => {
+    if (!confirmDeleteIds) return [];
+    const set = new Set(confirmDeleteIds);
+    return visits.filter((v) => set.has(v.id));
+  }, [visits, confirmDeleteIds]);
+
+  const confirmStats = useMemo(() => {
+    let photos = 0;
+    let bytes = 0;
+    confirmVisits.forEach((v) => {
+      photos += visitPhotoCount(v);
+      bytes += estimateVisitBytes(v);
+    });
+    return { count: confirmVisits.length, photos, bytes };
+  }, [confirmVisits]);
+
+  const totalStorageEstimate = useMemo(
+    () => visits.reduce((sum, v) => sum + estimateVisitBytes(v), 0),
+    [visits]
+  );
+
+  const incompleteDraftsCount = useMemo(
+    () => visits.filter((v) => v.status === 'IN_PROGRESS' && visitProgress(v).percent < 50).length,
+    [visits]
+  );
+
   return (
     <div className="page bi-page" style={{ maxWidth: 1320, margin: '0 auto', paddingBottom: 60 }}>
       {/* Clean BI Header */}
-      <header className="bi-reporthead" style={{ padding: '4px 2px 4px' }}>
+      <header className="bi-reporthead" style={{ padding: '4px 2px 4px', gap: 10, flexWrap: 'wrap' }}>
         <div>
           <h1>بایگانی پرسشنامه‌ها</h1>
           <p>
             {visits.length > 0
-              ? `${faDigits(visits.length)} پرسشنامه ذخیره‌شده روی سرور`
+              ? `${faDigits(visits.length)} پرسشنامه ذخیره‌شده روی سرور · حجم تخمینی: ${faDigits(formatStorageBytes(totalStorageEstimate))}`
               : 'هنوز پرسشنامه‌ای روی سرور ذخیره نشده است'}
           </p>
         </div>
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={onRefresh}
-          disabled={isLoading}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 14px', fontSize: 12 }}
-        >
-          <RefreshCw size={14} className={isLoading ? 'spinning' : ''} />
-          <span>{isLoading ? 'در حال بارگذاری…' : 'بارگذاری مجدد'}</span>
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {onDeleteVisits && visits.length > 0 && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                if (selectMode) {
+                  setSelectMode(false);
+                  clearSelection();
+                } else {
+                  setSelectMode(true);
+                }
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: 36,
+                padding: '0 14px',
+                fontSize: 12,
+                ...(selectMode
+                  ? { borderColor: '#C86552', color: '#8E3E2E', background: '#FDF3F1' }
+                  : {}),
+              }}
+            >
+              <Trash2 size={14} />
+              <span>{selectMode ? 'انصراف از انتخاب' : 'مدیریت و پاک‌سازی'}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={onRefresh}
+            disabled={isLoading}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '0 14px', fontSize: 12 }}
+          >
+            <RefreshCw size={14} className={isLoading ? 'spinning' : ''} />
+            <span>{isLoading ? 'در حال بارگذاری…' : 'بارگذاری مجدد'}</span>
+          </button>
+        </div>
       </header>
 
       {loadError && (
@@ -362,6 +510,95 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
         })}
       </nav>
 
+      {/* Bulk Cleanup / Selection Bar */}
+      {onDeleteVisits && (selectMode || selectedIds.size > 0) && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 10,
+            padding: '11px 14px',
+            borderRadius: 12,
+            background: selectedIds.size > 0 ? '#FDF3F1' : '#F3F8FB',
+            border: `1px solid ${selectedIds.size > 0 ? '#EAC7BC' : '#C8DCE8'}`,
+            marginBottom: 4,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 12.5 }}>
+            <HardDrive size={16} color={selectedIds.size > 0 ? '#C86552' : '#207DA7'} />
+            {selectedIds.size > 0 ? (
+              <span style={{ color: '#172F46', fontWeight: 700 }}>
+                {faDigits(selectedStats.count)} پرسشنامه انتخاب‌شده
+                <span style={{ fontWeight: 500, color: '#607586', marginRight: 8 }}>
+                  ({faDigits(selectedStats.photos)} عکس · حجم تخمینی قابل آزادسازی: {faDigits(formatStorageBytes(selectedStats.bytes))})
+                </span>
+              </span>
+            ) : (
+              <span style={{ color: '#334E68', fontWeight: 600 }}>
+                پرسشنامه‌هایی را که می‌خواهید پاک کنید تیک بزنید یا از گزینه‌های سریع استفاده کنید:
+              </span>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{ minHeight: 30, padding: '0 10px', fontSize: 11.5 }}
+              onClick={allFilteredSelected ? clearSelection : selectAllFiltered}
+              disabled={filtered.length === 0}
+            >
+              {allFilteredSelected ? 'لغو انتخاب همه' : `انتخاب فیلترشده (${faDigits(filtered.length)})`}
+            </button>
+            {incompleteDraftsCount > 0 && (
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ minHeight: 30, padding: '0 10px', fontSize: 11.5 }}
+                onClick={selectIncompleteDrafts}
+              >
+                پیش‌نویس‌های ناتمام ({faDigits(incompleteDraftsCount)})
+              </button>
+            )}
+            {selectedIds.size > 0 && (
+              <>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  style={{ minHeight: 30, padding: '0 10px', fontSize: 11.5 }}
+                  onClick={clearSelection}
+                >
+                  پاک‌کردن انتخاب
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openDeleteConfirm([...selectedIds])}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    minHeight: 30,
+                    padding: '0 12px',
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    borderRadius: 7,
+                    border: 'none',
+                    background: '#C86552',
+                    color: '#FFFFFF',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Trash2 size={13} />
+                  <span>حذف انتخاب‌شده‌ها ({faDigits(selectedStats.count)})</span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Content */}
       {filtered.length === 0 ? (
         <div className="bi-panel" style={{ padding: '44px 20px', textAlign: 'center', color: '#607586' }}>
@@ -378,6 +615,17 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
             <table className="biz-detail-table">
               <thead>
                 <tr>
+                  {onDeleteVisits && (selectMode || selectedIds.size > 0) && (
+                    <th scope="col" className="is-center" style={{ width: 38 }}>
+                      <input
+                        type="checkbox"
+                        checked={allFilteredSelected}
+                        onChange={() => (allFilteredSelected ? clearSelection() : selectAllFiltered())}
+                        aria-label="انتخاب همه"
+                        style={{ width: 15, height: 15, accentColor: '#C86552', cursor: 'pointer' }}
+                      />
+                    </th>
+                  )}
                   <th scope="col" className="is-start">برند / شعبه</th>
                   <th scope="col" className="is-center">وضعیت</th>
                   <th scope="col" className="is-center">پیشرفت</th>
@@ -400,7 +648,21 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
                       : null;
 
                   return (
-                    <tr key={visit.id}>
+                    <tr
+                      key={visit.id}
+                      style={selectedIds.has(visit.id) ? { background: '#FDF3F1' } : undefined}
+                    >
+                      {onDeleteVisits && (selectMode || selectedIds.size > 0) && (
+                        <td className="is-center">
+                          <input
+                            type="checkbox"
+                            checked={selectedIds.has(visit.id)}
+                            onChange={() => toggleSelect(visit.id)}
+                            aria-label={`انتخاب ${visit.brandName} ${visit.branchName}`}
+                            style={{ width: 15, height: 15, accentColor: '#C86552', cursor: 'pointer' }}
+                          />
+                        </td>
+                      )}
                       <td className="biz-detail-branch">
                         <div>{visit.brandName || 'بدون برند'}</div>
                         <small style={{ display: 'block', fontSize: 11.5, color: '#607586', fontWeight: 400 }}>
@@ -477,6 +739,23 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
                                 <Edit3 size={13} />
                               </button>
                             )}
+                            {onDeleteVisits && (
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                style={{
+                                  minHeight: 28,
+                                  padding: '0 8px',
+                                  color: '#B44332',
+                                  borderColor: '#EAC7BC',
+                                }}
+                                onClick={() => openDeleteConfirm([visit.id])}
+                                title="حذف از سرور و آزادسازی حافظه"
+                                aria-label="حذف پرسشنامه"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            )}
                           </div>
                         )}
                       </td>
@@ -523,6 +802,15 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
                 <div style={{ padding: '14px 16px 12px', display: 'flex', flexDirection: 'column', gap: 12, flex: 1 }}>
                   {/* Header: sector thumbnail + brand/branch + status pill */}
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0 }}>
+                    {onDeleteVisits && (selectMode || selectedIds.size > 0) && (
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(visit.id)}
+                        onChange={() => toggleSelect(visit.id)}
+                        aria-label={`انتخاب ${visit.brandName} ${visit.branchName}`}
+                        style={{ width: 16, height: 16, marginTop: 12, accentColor: '#C86552', cursor: 'pointer', flexShrink: 0 }}
+                      />
+                    )}
                     <img
                       src={visitPhoto(visit)}
                       alt=""
@@ -670,12 +958,226 @@ export const VisitArchive: React.FC<VisitArchiveProps> = ({
                           <Edit3 size={14} />
                         </button>
                       )}
+                      {onDeleteVisits && (
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          style={{
+                            minHeight: 33,
+                            padding: '0 10px',
+                            color: '#B44332',
+                            borderColor: '#EAC7BC',
+                          }}
+                          onClick={() => openDeleteConfirm([visit.id])}
+                          title="حذف از سرور و آزادسازی حافظه"
+                          aria-label="حذف پرسشنامه"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
               </article>
             );
           })}
+        </div>
+      )}
+
+      {/* Permanent Delete Confirmation Modal */}
+      {confirmDeleteIds && confirmVisits.length > 0 && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="تأیید حذف پرسشنامه‌ها"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 1200,
+            background: 'rgba(15, 29, 44, 0.55)',
+            backdropFilter: 'blur(3px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+          }}
+          onClick={() => {
+            if (!isDeleting) setConfirmDeleteIds(null);
+          }}
+        >
+          <div
+            style={{
+              width: '100%',
+              maxWidth: 500,
+              background: '#FFFFFF',
+              borderRadius: 16,
+              border: '1px solid #D0DFE9',
+              boxShadow: '0 24px 60px rgba(15, 29, 44, 0.25)',
+              overflow: 'hidden',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '14px 18px',
+                borderBottom: '1px solid #E5EEF3',
+                background: '#FDF3F1',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <AlertTriangle size={18} color="#B44332" />
+                <strong style={{ fontSize: 14.5, color: '#8E3E2E' }}>
+                  تأیید حذف دائم و آزادسازی حافظه
+                </strong>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteIds(null)}
+                disabled={isDeleting}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: '#607586',
+                  padding: 4,
+                  display: 'flex',
+                }}
+                aria-label="بستن"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <p style={{ margin: 0, fontSize: 13, color: '#334E68', lineHeight: 1.8 }}>
+                آیا از حذف دائم{' '}
+                <strong>{faDigits(confirmStats.count)} پرسشنامه</strong> اطمینان دارید؟
+                این عملیات قابل بازگشت نیست و همهٔ پاسخ‌ها و{' '}
+                <strong>{faDigits(confirmStats.photos)} عکس پیوست‌شده</strong> از روی سرور پاک می‌شوند.
+              </p>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr 1fr',
+                  gap: 8,
+                  background: '#F5FAFC',
+                  border: '1px solid #D9E5EC',
+                  borderRadius: 10,
+                  padding: '10px 12px',
+                  textAlign: 'center',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 10.5, color: '#607586' }}>پرسشنامه</div>
+                  <strong className="ltr-num" style={{ fontSize: 14, color: '#8E3E2E' }}>
+                    {faDigits(confirmStats.count)}
+                  </strong>
+                </div>
+                <div>
+                  <div style={{ fontSize: 10.5, color: '#607586' }}>عکس پیوست</div>
+                  <strong className="ltr-num" style={{ fontSize: 14, color: '#172F46' }}>
+                    {faDigits(confirmStats.photos)}
+                  </strong>
+                </div>
+                <div>
+                  <div style={{ fontSize: 10.5, color: '#607586' }}>حجم تخمینی</div>
+                  <strong style={{ fontSize: 12.5, color: '#1E7A56' }}>
+                    {faDigits(formatStorageBytes(confirmStats.bytes))}
+                  </strong>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  maxHeight: 190,
+                  overflowY: 'auto',
+                  border: '1px solid #E5EEF3',
+                  borderRadius: 10,
+                  padding: '6px 10px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                }}
+              >
+                {confirmVisits.map((v) => (
+                  <div
+                    key={v.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                      fontSize: 12,
+                      paddingBottom: 5,
+                      borderBottom: '1px dashed #E5EEF3',
+                    }}
+                  >
+                    <span style={{ color: '#172F46', fontWeight: 700, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {v.brandName || 'بدون برند'} — {v.branchName || 'بدون شعبه'}
+                    </span>
+                    <span style={{ color: '#607586', whiteSpace: 'nowrap', flexShrink: 0, fontSize: 11 }}>
+                      {STATUS_LABELS[v.status] || v.status} · {faDigits(visitPhotoCount(v))} عکس
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {deleteError && (
+                <div
+                  role="alert"
+                  style={{
+                    fontSize: 12,
+                    color: '#8E3E2E',
+                    background: '#FDF3F1',
+                    border: '1px solid #EAC7BC',
+                    borderRadius: 8,
+                    padding: '8px 10px',
+                  }}
+                >
+                  {deleteError}
+                </div>
+              )}
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={isDeleting}
+                  onClick={() => setConfirmDeleteIds(null)}
+                  style={{ minHeight: 36, padding: '0 14px', fontSize: 12.5 }}
+                >
+                  انصراف
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={handleConfirmDelete}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    minHeight: 36,
+                    padding: '0 16px',
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    borderRadius: 8,
+                    border: 'none',
+                    background: '#B44332',
+                    color: '#FFFFFF',
+                    cursor: isDeleting ? 'wait' : 'pointer',
+                    opacity: isDeleting ? 0.75 : 1,
+                  }}
+                >
+                  {isDeleting ? <Loader2 size={14} className="spinning" /> : <Trash2 size={14} />}
+                  <span>{isDeleting ? 'در حال حذف…' : 'بله، حذف دائم شود'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

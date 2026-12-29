@@ -115,6 +115,13 @@ export class JsonDataStore implements DataStore {
     this.write(this.visitsPath, this.visits);
   }
 
+  async deleteVisit(id: string): Promise<{ deleted: boolean; deletedPhotos: number }> {
+    if (!this.visits[id]) return { deleted: false, deletedPhotos: 0 };
+    delete this.visits[id];
+    this.write(this.visitsPath, this.visits);
+    return { deleted: true, deletedPhotos: 0 };
+  }
+
   async countVisits(): Promise<number> {
     return Object.keys(this.visits).length;
   }

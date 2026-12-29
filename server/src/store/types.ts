@@ -132,6 +132,7 @@ export interface DataStore {
   listVisits(filter?: VisitFilter): Promise<any[]>;
   getVisit(id: string): Promise<any | null>;
   saveVisit(visit: any): Promise<void>;
+  deleteVisit(id: string): Promise<{ deleted: boolean; deletedPhotos: number }>;
   countVisits(): Promise<number>;
 
   listStores(): Promise<any[]>;

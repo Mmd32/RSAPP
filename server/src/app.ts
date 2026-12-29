@@ -1146,6 +1146,51 @@ app.get(
   })
 );
 
+// Permanently delete one visit (and its stored evidence photos) to free storage.
+app.delete(
+  '/api/visits/:id',
+  requirePermission('visits.review'),
+  route(async (req, res) => {
+    const visit = await store.getVisit(req.params.id);
+    if (!visit || !canSeeVisit(req, visit)) {
+      return res.status(404).json({ error: 'Visit not found' });
+    }
+    const result = await store.deleteVisit(req.params.id);
+    res.json({ id: req.params.id, ...result });
+  })
+);
+
+// Permanently delete multiple visits (and their stored evidence photos) in one request.
+app.post(
+  '/api/visits/bulk-delete',
+  requirePermission('visits.review'),
+  route(async (req, res) => {
+    const ids: unknown = req.body?.ids;
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return res.status(400).json({ error: 'ids must be a non-empty array' });
+    }
+    const uniqueIds = [...new Set(ids.filter((id): id is string => typeof id === 'string' && id.trim().length > 0))];
+    if (uniqueIds.length === 0) {
+      return res.status(400).json({ error: 'No valid visit ids provided' });
+    }
+
+    const deletedIds: string[] = [];
+    let deletedPhotos = 0;
+
+    for (const id of uniqueIds) {
+      const visit = await store.getVisit(id);
+      if (!visit || !canSeeVisit(req, visit)) continue;
+      const result = await store.deleteVisit(id);
+      if (result.deleted) {
+        deletedIds.push(id);
+        deletedPhotos += result.deletedPhotos;
+      }
+    }
+
+    res.json({ deleted: deletedIds.length, deletedPhotos, ids: deletedIds });
+  })
+);
+
 app.post(
   '/api/visits/:id/responses',
   route(async (req, res) => {

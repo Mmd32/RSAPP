@@ -128,6 +128,15 @@ export class PostgresDataStore implements DataStore {
     );
   }
 
+  async deleteVisit(id: string): Promise<{ deleted: boolean; deletedPhotos: number }> {
+    const photosRes = await this.pool.query('DELETE FROM evidence_photos WHERE visit_id = $1', [id]);
+    const visitRes = await this.pool.query('DELETE FROM visits WHERE id = $1', [id]);
+    return {
+      deleted: (visitRes.rowCount ?? 0) > 0,
+      deletedPhotos: photosRes.rowCount ?? 0,
+    };
+  }
+
   async countVisits(): Promise<number> {
     const { rows } = await this.pool.query('SELECT count(*)::int AS n FROM visits');
     return rows[0].n;
