@@ -110,6 +110,8 @@ export interface SavedStoreDirectoryItem {
   supervisorName?: string;
   address?: string;
   city?: string;
+  /** Optional GPS coordinates captured during assessment setup (used for MALL). */
+  coordinates?: { lat: number; lng: number };
   lastVisitedAt?: string;
   /** False once the branch is closed or paused: it stays in reports but is not offered for new visits. */
   isActive?: boolean;
@@ -264,6 +266,8 @@ export interface VisitSession {
   fbOutdoor?: boolean;
   storeFormat?: StoreFormatCode;
   mallType?: MallTypeCode;
+  address?: string;
+  coordinates?: { lat: number; lng: number };
   attributes: StoreAttributes;
   auditorName: string;
   /** Evaluator code, stamped by the server from the author's account. */

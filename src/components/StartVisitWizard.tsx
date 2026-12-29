@@ -1,5 +1,5 @@
 import { CodeText } from './ui/CodeText';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   AssessmentType,
   BusinessTypeCode,
@@ -31,6 +31,9 @@ import {
   Plus,
   BookmarkCheck,
   MapPin,
+  Loader2,
+  RefreshCw,
+  ExternalLink,
   Tag,
   Sliders,
   Shirt,
@@ -101,6 +104,12 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
   const [brandBusy, setBrandBusy] = useState(false);
   const [brandError, setBrandError] = useState<string | null>(null);
   const [branchName, setBranchName] = useState('');
+  // MALL-only location capture state (address + optional GPS coordinates)
+  const [mallAddress, setMallAddress] = useState('');
+  const [mallCoords, setMallCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationStatus, setLocationStatus] = useState<'idle' | 'locating' | 'ready' | 'error'>('idle');
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const autoLocateTriggeredRef = useRef(false);
   const [businessType, setBusinessType] = useState<BusinessTypeCode>('Fashion');
   const [mallType, setMallType] = useState<MallTypeCode>('Regional');
   const [locationContext, setLocationContext] = useState<LocationContextCode>('STREET_STORE');
@@ -161,6 +170,13 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
     setBrandName(store.brandName);
     setBranchName(store.branchName);
     setAssessmentType(store.assessmentType);
+    if (store.assessmentType === 'MALL') {
+      setMallAddress(store.address || '');
+      setMallCoords(store.coordinates || null);
+      setLocationStatus(store.address || store.coordinates ? 'ready' : 'idle');
+      setLocationError(null);
+      autoLocateTriggeredRef.current = Boolean(store.address || store.coordinates);
+    }
     if (store.businessType) setBusinessType(store.businessType);
     if (store.mallType) setMallType(store.mallType);
     if (store.locationContext) setLocationContext(store.locationContext);
@@ -181,6 +197,13 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
     if (store.assessmentType === assessmentType) {
       if (store.businessType) setBusinessType(store.businessType);
       if (store.mallType) setMallType(store.mallType);
+      if (store.assessmentType === 'MALL') {
+        setMallAddress(store.address || '');
+        setMallCoords(store.coordinates || null);
+        setLocationStatus(store.address || store.coordinates ? 'ready' : 'idle');
+        setLocationError(null);
+        autoLocateTriggeredRef.current = Boolean(store.address || store.coordinates);
+      }
       if (store.assessmentType === 'STORE' && store.businessType === 'F_B') applyStoreFb(store);
     }
     if (store.attributes && Object.keys(store.attributes).length) setAttributes(store.attributes);
@@ -279,10 +302,73 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
     return savedStores.filter((s) => keys.has(nameKey(s.brandName)) && s.isActive !== false);
   }, [brands, brandName, savedStores]);
 
+  const captureMallLocation = (force = false) => {
+    if (assessmentType !== 'MALL') return;
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+      setLocationStatus('error');
+      setLocationError('مرورگر شما از ثبت خودکار موقعیت مکانی پشتیبانی نمی‌کند؛ می‌توانید نشانی را دستی وارد کنید.');
+      return;
+    }
+    setLocationStatus('locating');
+    setLocationError(null);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        setMallCoords({ lat, lng });
+
+        let resolvedAddress = '';
+        try {
+          const controller = new AbortController();
+          const timer = window.setTimeout(() => controller.abort(), 5000);
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=fa`,
+            { signal: controller.signal }
+          );
+          window.clearTimeout(timer);
+          if (res.ok) {
+            const data = await res.json();
+            const addr = data?.address;
+            const compact = [
+              addr?.city || addr?.town || addr?.county || addr?.state,
+              addr?.suburb || addr?.neighbourhood || addr?.district,
+              addr?.road,
+            ]
+              .filter(Boolean)
+              .join('، ');
+            resolvedAddress = compact || data?.display_name || '';
+          }
+        } catch {
+          // Graceful fallback to coordinates when reverse-geocoding is unavailable
+        }
+
+        const nextText = resolvedAddress || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        setMallAddress((prev) => (force || !prev.trim() ? nextText : prev));
+        setLocationStatus('ready');
+      },
+      (err) => {
+        setLocationStatus('error');
+        if (err.code === err.PERMISSION_DENIED) {
+          setLocationError('دسترسی به موقعیت مکانی مجاز نشد؛ نشانی را می‌توانید دستی بنویسید یا مجدداً تلاش کنید.');
+        } else if (err.code === err.TIMEOUT) {
+          setLocationError('زمان دریافت موقعیت به پایان رسید؛ دوباره تلاش کنید یا نشانی را دستی وارد کنید.');
+        } else {
+          setLocationError('دریافت موقعیت مکانی ممکن نشد؛ نشانی را به‌صورت دستی وارد کنید.');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  };
+
   const chooseBrand = (name: string) => {
     if (nameKey(name) !== nameKey(brandName)) {
       setBranchName('');
       setSelectedStoreId(null);
+      setMallAddress('');
+      setMallCoords(null);
+      setLocationStatus('idle');
+      setLocationError(null);
+      autoLocateTriggeredRef.current = false;
     }
     setBrandName(name);
   };
@@ -311,6 +397,8 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
         businessType: assessmentType === 'STORE' ? businessType : undefined,
         mallType: assessmentType === 'MALL' ? mallType : undefined,
         locationContext,
+        ...(assessmentType === 'MALL' && mallAddress.trim() ? { address: mallAddress.trim() } : {}),
+        ...(assessmentType === 'MALL' && mallCoords ? { coordinates: mallCoords } : {}),
         ...(isFb ? { fbType, fbService, fbOutdoor } : {}),
         attributes: undefined as any,
       }));
@@ -367,6 +455,8 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
         businessType: assessmentType === 'STORE' ? businessType : undefined,
         mallType: assessmentType === 'MALL' ? mallType : undefined,
         locationContext,
+        ...(assessmentType === 'MALL' && mallAddress.trim() ? { address: mallAddress.trim() } : {}),
+        ...(assessmentType === 'MALL' && mallCoords ? { coordinates: mallCoords } : {}),
         ...(isFb ? { fbType, fbService, fbOutdoor } : {}),
         attributes,
         ...(auditorName ? { auditorName } : {}),
@@ -385,6 +475,8 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
       locationContext,
       ...(isFb ? { fbType, fbService, fbOutdoor } : {}),
       mallType: assessmentType === 'MALL' ? mallType : undefined,
+      ...(assessmentType === 'MALL' && mallAddress.trim() ? { address: mallAddress.trim() } : {}),
+      ...(assessmentType === 'MALL' && mallCoords ? { coordinates: mallCoords } : {}),
       attributes,
       auditorName,
       supervisorName,
@@ -899,7 +991,20 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
                   <input
                     type="text"
                     value={branchName}
-                    onChange={(e) => setBranchName(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setBranchName(val);
+                      if (
+                        assessmentType === 'MALL' &&
+                        val.trim().length >= 1 &&
+                        !autoLocateTriggeredRef.current &&
+                        !mallCoords &&
+                        !mallAddress.trim()
+                      ) {
+                        autoLocateTriggeredRef.current = true;
+                        captureMallLocation(false);
+                      }
+                    }}
                     className="friction-textarea"
                     style={{ minHeight: 44, padding: '10px 14px', fontSize: 14, flex: 1 }}
                     placeholder="نام شعبه، مثلاً: ولیعصر، طبقه G1 کوروش…"
@@ -914,6 +1019,140 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
                   <p style={{ fontSize: 12, marginTop: 8 }}>شعبهٔ <strong>{branchName}</strong> برای برند <strong>{brandName}</strong> ثبت شده است.</p>
                 )}
               </div>
+
+              {/* MALL-ONLY: Automatic & editable location capture */}
+              {assessmentType === 'MALL' && (
+                <div
+                  style={{
+                    background: '#F5FAFC',
+                    border: '1px solid #D0DFE9',
+                    borderRadius: 12,
+                    padding: 12,
+                    marginBottom: 14,
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                      flexWrap: 'wrap',
+                      marginBottom: 8,
+                    }}
+                  >
+                    <label
+                      htmlFor="mall-location-input"
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 700,
+                        color: '#173A54',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                      }}
+                    >
+                      <MapPin size={15} color="#2789B5" />
+                      لوکیشن مرکز خرید (قابل ویرایش)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => captureMallLocation(true)}
+                      disabled={locationStatus === 'locating'}
+                      className="btn-secondary"
+                      style={{
+                        minHeight: 34,
+                        padding: '4px 10px',
+                        fontSize: 11.5,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {locationStatus === 'locating' ? (
+                        <Loader2 size={13} className="spinning" />
+                      ) : mallCoords ? (
+                        <RefreshCw size={13} />
+                      ) : (
+                        <MapPin size={13} />
+                      )}
+                      {locationStatus === 'locating'
+                        ? 'در حال دریافت…'
+                        : mallCoords
+                          ? 'به‌روزرسانی لوکیشن'
+                          : 'ثبت موقعیت فعلی'}
+                    </button>
+                  </div>
+
+                  <input
+                    id="mall-location-input"
+                    type="text"
+                    value={mallAddress}
+                    onChange={(e) => setMallAddress(e.target.value)}
+                    className="friction-textarea"
+                    style={{
+                      minHeight: 42,
+                      padding: '8px 12px',
+                      fontSize: 13,
+                      width: '100%',
+                      background: '#FFFFFF',
+                    }}
+                    placeholder="همزمان با تایپ نام مرکز خرید، موقعیت شما ثبت می‌شود یا می‌توانید دستی ویرایش کنید…"
+                  />
+
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                      flexWrap: 'wrap',
+                      marginTop: 7,
+                      fontSize: 11,
+                    }}
+                  >
+                    {locationStatus === 'locating' && (
+                      <span style={{ color: '#2789B5', fontWeight: 600 }}>
+                        در حال تشخیص موقعیت فعلی شما…
+                      </span>
+                    )}
+                    {locationStatus === 'ready' && (
+                      <span style={{ color: '#1E7A56', fontWeight: 600 }}>
+                        موقعیت ثبت شد — در صورت نیاز متن بالا را ویرایش کنید.
+                      </span>
+                    )}
+                    {locationStatus === 'error' && locationError && (
+                      <span style={{ color: '#B45309', fontWeight: 600 }}>{locationError}</span>
+                    )}
+                    {locationStatus === 'idle' && (
+                      <span style={{ color: 'var(--theme-text-muted)' }}>
+                        با شروع تایپ نام شعبه، موقعیت فعلی به‌صورت خودکار ثبت می‌شود.
+                      </span>
+                    )}
+
+                    {mallCoords && (
+                      <a
+                        href={`https://www.google.com/maps?q=${mallCoords.lat},${mallCoords.lng}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          color: '#207DA7',
+                          fontWeight: 700,
+                          textDecoration: 'none',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        مشاهده روی نقشه
+                        <ExternalLink size={11} />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {brandBranches.length > 0 && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} role="group" aria-label="شعب این برند">
@@ -1277,6 +1516,29 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
                       </span>
                     ),
                   },
+                  ...(assessmentType === 'MALL' && (mallAddress.trim() || mallCoords)
+                    ? [
+                        {
+                          label: 'لوکیشن ثبت‌شده',
+                          value: (
+                            <span style={{ color: '#334E68', fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                              <span>{mallAddress.trim() || `${mallCoords?.lat.toFixed(5)}, ${mallCoords?.lng.toFixed(5)}`}</span>
+                              {mallCoords && (
+                                <a
+                                  href={`https://www.google.com/maps?q=${mallCoords.lat},${mallCoords.lng}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  style={{ color: '#207DA7', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 3 }}
+                                >
+                                  نقشه
+                                  <ExternalLink size={11} />
+                                </a>
+                              )}
+                            </span>
+                          ),
+                        },
+                      ]
+                    : []),
                   ...(assessmentType === 'STORE'
                     ? [
                         {

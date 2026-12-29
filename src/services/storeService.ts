@@ -93,6 +93,7 @@ export const StoreService = {
         supervisorName: storeData.supervisorName,
         address: storeData.address,
         city: storeData.city,
+        ...(storeData.coordinates ? { coordinates: storeData.coordinates } : {}),
         lastVisitedAt: now,
         createdAt: now,
       };
