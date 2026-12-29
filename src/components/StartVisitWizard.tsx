@@ -364,7 +364,7 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
       locateReqIdRef.current += 1;
       setLocationStatus('error');
       setLocationError('پاسخی از GPS گوشی دریافت نشد. دسترسی موقعیت (Location) را بررسی کنید یا نشانی را دستی بنویسید.');
-    }, 12000);
+    }, 15500);
 
     const clearWatchdog = () => {
       if (locateWatchdogRef.current !== null) {
@@ -417,24 +417,52 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
         });
     };
 
+    const tryIpFallback = async () => {
+      if (locateReqIdRef.current !== reqId) return;
+      try {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), 4500);
+        const res = await fetch('https://ipwho.is/?lang=en', { signal: controller.signal });
+        window.clearTimeout(timer);
+        if (!res.ok) throw new Error('ip_fail');
+        const data = await res.json();
+        if (locateReqIdRef.current !== reqId) return;
+        if (data?.success && typeof data.latitude === 'number' && typeof data.longitude === 'number') {
+          const lat = Number(data.latitude.toFixed(6));
+          const lng = Number(data.longitude.toFixed(6));
+          const parts = [data.country, data.region, data.city].filter(Boolean).join('، ');
+          const text = parts || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+          setMallCoords({ lat, lng });
+          setMallAddress((prev) => (force || !prev.trim() ? text : prev));
+          setLocationStatus('ready');
+          setLocationError(null);
+          return;
+        }
+      } catch {
+        // Ignore and show helpful manual entry message below
+      }
+      if (locateReqIdRef.current !== reqId) return;
+      setLocationStatus('error');
+      setLocationError('زمان دریافت موقعیت به پایان رسید؛ GPS گوشی را روشن کنید یا نشانی را دستی وارد کنید.');
+    };
+
     const handleError = (err: GeolocationPositionError) => {
       if (locateReqIdRef.current !== reqId) return;
       clearWatchdog();
-      setLocationStatus('error');
       if (err.code === err.PERMISSION_DENIED) {
+        setLocationStatus('error');
         setLocationError('دسترسی به موقعیت مکانی بسته است؛ در تنظیمات مرورگر اجازهٔ Location را فعال کنید یا نشانی را دستی بنویسید.');
-      } else if (err.code === err.TIMEOUT) {
-        setLocationError('زمان دریافت موقعیت به پایان رسید؛ دوباره دکمهٔ «ثبت موقعیت فعلی» را بزنید یا نشانی را دستی وارد کنید.');
       } else {
-        setLocationError('دریافت موقعیت مکانی ممکن نشد؛ GPS گوشی را روشن کنید یا نشانی را دستی وارد کنید.');
+        // TIMEOUT or POSITION_UNAVAILABLE (common indoors / with VPN): fall back to approximate IP location
+        void tryIpFallback();
       }
     };
 
-    // Fast Wi-Fi/cell positioning works reliably indoors inside shopping malls
+    // Accept cached location immediately if available; otherwise Wi-Fi/cell lookup
     navigator.geolocation.getCurrentPosition(handleSuccess, handleError, {
       enableHighAccuracy: false,
-      timeout: 8000,
-      maximumAge: 180000,
+      timeout: 10000,
+      maximumAge: 600000,
     });
   };
 
