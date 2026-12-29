@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Briefcase, ChevronDown, ChevronLeft, GitMerge, Pencil, Plus, Power, Trash2, X } from 'lucide-react';
+import { Briefcase, ChevronDown, ChevronLeft, GitMerge, ImagePlus, Pencil, Plus, Power, Trash2, X } from 'lucide-react';
 import type { SavedStoreDirectoryItem, VisitSession } from '../types';
 import { BrandService, type Brand } from '../services/brandService';
 import { StoreService } from '../services/storeService';
@@ -162,7 +162,13 @@ export const BrandManager: React.FC<Props> = ({ brands, stores, visits, canManag
               <header className="brand-card__head">
                 <button type="button" className="brand-card__toggle" onClick={() => toggle(brand.id)} aria-expanded={isOpen}>
                   {isOpen ? <ChevronDown size={18} /> : <ChevronLeft size={18} />}
-                  <span className="brand-monogram" aria-hidden="true">{brand.name.trim().slice(0, 1)}</span>
+                  <span className="brand-monogram" aria-hidden="true" style={brand.logoDataUrl ? { padding: 0, overflow: 'hidden', background: '#FFFFFF', border: '1px solid #D0DFE9' } : undefined}>
+                    {brand.logoDataUrl ? (
+                      <img src={brand.logoDataUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
+                    ) : (
+                      brand.name.trim().slice(0, 1)
+                    )}
+                  </span>
                   <span className="brand-card__name">{brand.name}</span>
                 </button>
                 {!brand.isActive && <span className="ie-chip ie-chip--off">غیرفعال</span>}
@@ -328,10 +334,62 @@ const Shell: React.FC<{ title: string; onClose: () => void; children: React.Reac
   </div>
 );
 
-const BrandDialog: React.FC<{ brand?: Brand; busy: boolean; error: string | null; onClose: () => void; onSave: (v: { name: string; businessType: string; notes: string }) => void }> = ({ brand, busy, error, onClose, onSave }) => {
+async function resizeLogoFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('خواندن فایل ناموفق بود.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('فایل انتخاب‌شده تصویر معتبر نیست.'));
+      img.onload = () => {
+        const maxDim = 200;
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return reject(new Error('پردازش تصویر ممکن نشد.'));
+        ctx.drawImage(img, 0, 0, w, h);
+        const out = canvas.toDataURL('image/webp', 0.88);
+        resolve(out.startsWith('data:image/webp') ? out : canvas.toDataURL('image/png'));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+const BrandDialog: React.FC<{ brand?: Brand; busy: boolean; error: string | null; onClose: () => void; onSave: (v: { name: string; businessType: string; notes: string; logoDataUrl: string | null }) => void }> = ({ brand, busy, error, onClose, onSave }) => {
   const [name, setName] = useState(brand?.name || '');
   const [sector, setSector] = useState(brand?.businessType || '');
   const [notes, setNotes] = useState(brand?.notes || '');
+  const [logoDataUrl, setLogoDataUrl] = useState<string | null>(brand?.logoDataUrl || null);
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const fileRef = React.useRef<HTMLInputElement | null>(null);
+
+  const handlePickLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setLogoError(null);
+    if (!file.type.startsWith('image/')) {
+      setLogoError('لطفاً یک فایل تصویر (PNG / JPG / WebP) انتخاب کنید.');
+      return;
+    }
+    try {
+      const resized = await resizeLogoFile(file);
+      if (resized.length > 240_000) {
+        setLogoError('حجم تصویر پس از فشرده‌سازی همچنان زیاد است؛ تصویر ساده‌تری انتخاب کنید.');
+        return;
+      }
+      setLogoDataUrl(resized);
+    } catch (err: any) {
+      setLogoError(err?.message || 'آپلود لوگو انجام نشد.');
+    }
+  };
+
   return (
     <Shell
       title={brand ? 'ویرایش برند' : 'برند جدید'}
@@ -339,10 +397,62 @@ const BrandDialog: React.FC<{ brand?: Brand; busy: boolean; error: string | null
       footer={
         <div className="ie-actions">
           <button type="button" className="btn-secondary" onClick={onClose}>انصراف</button>
-          <button type="button" className="btn-primary" disabled={busy || name.trim().length < 2} onClick={() => onSave({ name, businessType: sector, notes })}>{brand ? 'ذخیره' : 'تعریف برند'}</button>
+          <button type="button" className="btn-primary" disabled={busy || name.trim().length < 2} onClick={() => onSave({ name, businessType: sector, notes, logoDataUrl: logoDataUrl ?? '' })}>{brand ? 'ذخیره' : 'تعریف برند'}</button>
         </div>
       }
     >
+      {/* Brand / Mall Logo Upload */}
+      <div className="ie-field">
+        <span className="ie-label">لوگو (برند / مرکز خرید — اختیاری)</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div
+            style={{
+              width: 58,
+              height: 58,
+              borderRadius: 12,
+              border: '1px solid #D0DFE9',
+              background: '#F8FBFD',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              overflow: 'hidden',
+              flexShrink: 0,
+            }}
+          >
+            {logoDataUrl ? (
+              <img src={logoDataUrl} alt="لوگو" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+            ) : (
+              <ImagePlus size={22} color="#7893A5" />
+            )}
+          </div>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={handlePickLogo}
+            style={{ display: 'none' }}
+          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="btn-secondary" style={{ minHeight: 34, padding: '0 12px', fontSize: 12 }} onClick={() => fileRef.current?.click()}>
+              <ImagePlus size={14} />
+              {logoDataUrl ? 'تغییر لوگو' : 'آپلود لوگو'}
+            </button>
+            {logoDataUrl && (
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ minHeight: 34, padding: '0 10px', fontSize: 12, color: '#B44332', borderColor: '#EAC7BC' }}
+                onClick={() => setLogoDataUrl(null)}
+              >
+                <Trash2 size={13} />
+                حذف
+              </button>
+            )}
+          </div>
+        </div>
+        {logoError && <div className="auth-error" role="alert" style={{ marginTop: 6 }}>{logoError}</div>}
+      </div>
+
       <label className="ie-field"><span className="ie-label">نام برند</span><input className="ie-input" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoFocus /></label>
       {brand && <p className="ie-hint">با تغییر نام، نام قبلی بین «نام‌های دیگر» می‌ماند و بازدیدهای قبلی در همین برند حساب می‌شوند.</p>}
       <label className="ie-field">

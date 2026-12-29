@@ -10,6 +10,7 @@ export interface Brand {
   aliases: string[];
   businessType?: string;
   notes?: string;
+  logoDataUrl?: string;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -19,6 +20,7 @@ export interface BrandInput {
   name?: string;
   businessType?: string;
   notes?: string;
+  logoDataUrl?: string | null;
   isActive?: boolean;
 }
 

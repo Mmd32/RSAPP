@@ -722,6 +722,15 @@ const nameKey = (v: unknown) =>
 const tidyName = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim();
 const brandKeys = (b: { name: string; aliases?: string[] }) => [b.name, ...(b.aliases || [])].map(nameKey);
 const MAX_NAME = 80;
+const MAX_LOGO_BYTES = 250_000;
+function cleanLogoDataUrl(v: unknown): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  const trimmed = v.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.length > MAX_LOGO_BYTES) return undefined;
+  if (!/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) return undefined;
+  return trimmed;
+}
 
 /** Brands that exist only as names on stores or visits get a registry entry, once. */
 async function backfillBrands(tenantId: string) {
@@ -765,6 +774,7 @@ app.post(
       aliases: [] as string[],
       ...(typeof req.body?.businessType === 'string' && req.body.businessType ? { businessType: req.body.businessType } : {}),
       ...(tidyName(req.body?.notes) ? { notes: tidyName(req.body.notes).slice(0, 500) } : {}),
+      ...(cleanLogoDataUrl(req.body?.logoDataUrl) ? { logoDataUrl: cleanLogoDataUrl(req.body.logoDataUrl) } : {}),
       isActive: true,
       createdAt: now,
       createdBy: req.user!.id,
@@ -804,6 +814,15 @@ app.put(
     }
     if (body.businessType !== undefined) updated.businessType = typeof body.businessType === 'string' && body.businessType ? body.businessType : undefined;
     if (body.notes !== undefined) updated.notes = tidyName(body.notes).slice(0, 500) || undefined;
+    if (body.logoDataUrl !== undefined) {
+      if (body.logoDataUrl === '' || body.logoDataUrl === null) {
+        delete updated.logoDataUrl;
+      } else {
+        const cleaned = cleanLogoDataUrl(body.logoDataUrl);
+        if (!cleaned) return res.status(400).json({ error: 'فرمت یا حجم لوگو معتبر نیست (حداکثر ۱۸۰ کیلوبایت، PNG/JPG/WebP).' });
+        updated.logoDataUrl = cleaned;
+      }
+    }
     if (body.isActive !== undefined) {
       if (typeof body.isActive !== 'boolean') return res.status(400).json({ error: 'وضعیت معتبر نیست.' });
       updated.isActive = body.isActive;

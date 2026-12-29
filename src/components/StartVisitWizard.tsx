@@ -1061,6 +1061,9 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
                       onClick={() => chooseBrand(b.name)}
                       aria-pressed={nameKey(brandName) === nameKey(b.name)}
                       style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 7,
                         padding: '8px 14px',
                         borderRadius: 'var(--radius-full)',
                         border: '1px solid var(--border-subtle)',
@@ -1070,6 +1073,20 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
                         cursor: 'pointer',
                       }}
                     >
+                      {b.logoDataUrl && (
+                        <img
+                          src={b.logoDataUrl}
+                          alt=""
+                          style={{
+                            width: 20,
+                            height: 20,
+                            borderRadius: 5,
+                            objectFit: 'contain',
+                            background: '#FFFFFF',
+                            flexShrink: 0,
+                          }}
+                        />
+                      )}
                       {b.name}
                     </button>
                   ))}
