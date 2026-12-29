@@ -147,6 +147,19 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
     hasShowcase: true,
     hasMannequins: true,
     hasElevator: false,
+    // MALL-only facility defaults (all enabled unless unchecked on Step 6)
+    mall_food_court: true,
+    mall_kiosk: true,
+    mall_info_counter: true,
+    mall_mother_child_prayer: true,
+    mall_kids_area: true,
+    mall_ev_charging: true,
+    mall_car_wash: true,
+    mall_taxi_service: true,
+    mall_first_aid: true,
+    mall_atm_exchange: true,
+    mall_smart_locker: true,
+    mall_charging_station: true,
   });
 
   const toggleAttribute = (key: string, compatKey?: string) => {
@@ -548,7 +561,7 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
     'شعبه محل ارزیابی',
     assessmentType === 'STORE' ? 'بخش (سکتور) مورد نظر' : 'مقیاس مرکز خرید',
     assessmentType === 'STORE' ? 'موقعیت مکانی فروشگاه' : 'موقعیت جغرافیایی مرکز خرید',
-    'امکانات فیزیکی محل مورد ارزیابی',
+    assessmentType === 'STORE' ? 'امکانات فیزیکی محل مورد ارزیابی' : 'امکانات و بخش‌های مرکز خرید',
     'پیش‌نمایش فرم و تایید',
   ];
 
@@ -894,7 +907,18 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
 
                     <button
                       type="button"
-                      onClick={() => setAssessmentType('MALL')}
+                      onClick={() => {
+                        setAssessmentType('MALL');
+                        setAttributes((prev) => ({
+                          ...prev,
+                          has_parking: true,
+                          hasParking: true,
+                          has_elevator: true,
+                          hasElevator: true,
+                          has_customer_toilet: true,
+                          hasCustomerToilet: true,
+                        }));
+                      }}
                       style={{
                         padding: '18px 12px',
                         borderRadius: '14px',
@@ -1602,23 +1626,51 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
           {/* ================================================================ */}
           {step === 6 && (
             <div>
-              <h2 style={{ fontSize: 17, fontWeight: 800, marginBottom: 6 }}>مرحله ۶: امکانات فیزیکی محل مورد ارزیابی</h2>
+              <h2 style={{ fontSize: 17, fontWeight: 800, marginBottom: 6 }}>
+                {assessmentType === 'MALL'
+                  ? 'مرحله ۶: امکانات و بخش‌های مرکز خرید'
+                  : 'مرحله ۶: امکانات فیزیکی محل مورد ارزیابی'}
+              </h2>
               <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>
-                امکانات موجود در این شعبه را تیک بزنید تا سؤالات بر اساس امکانات واقعی فیلتر شوند.
+                {assessmentType === 'MALL'
+                  ? `امکانات موجود در این مرکز خرید را انتخاب کنید تا چک‌لیست بر اساس آن فیلتر شود. (${faDigits(previewIndicators.length)} شاخص فعال)`
+                  : 'امکانات موجود در این شعبه را تیک بزنید تا سؤالات بر اساس امکانات واقعی فیلتر شوند.'}
               </p>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 8 }}>
-                {[
-                  { key: 'has_window_display', compat: 'hasShowcase', label: 'ویترین شیشه‌ای و مانکن رو به بیرون', desc: 'کدهای FW02-06 در صورت عدم وجود حذف می‌شوند' },
-                  { key: 'has_fitting_room', compat: 'hasFittingRoom', label: 'اتاق پرو لباس', desc: 'کدهای FFR02-06 در صورت عدم وجود حذف می‌شوند' },
-                  { key: 'has_mannequins', compat: 'hasMannequins', label: 'مانکن‌های نمایشی داخل فروشگاه', desc: 'کدهای FMA در صورت عدم وجود حذف می‌شوند' },
-                  { key: 'has_elevator', compat: 'hasElevator', label: 'آسانسور، پله‌برقی یا پله داخلی طبقات', desc: 'شاخص‌های دسترسی بین‌طبقه‌ای' },
-                  { key: 'has_parking', compat: 'hasParking', label: 'پارکینگ اختصاصی مشتریان', desc: 'شاخص‌های پارکینگ فروشگاه' },
-                  { key: 'has_customer_toilet', compat: 'hasCustomerToilet', label: 'سرویس بهداشتی در دسترس مشتریان', desc: 'رفاهیات بهداشتی داخلی' },
-                  { key: 'has_checkout_counter', compat: undefined, label: 'صندوق', desc: 'شاخص‌های تسویه و صف' },
-                  { key: 'has_anti_theft_gate', compat: undefined, label: 'گیت دزدگیر و سیستم امنیتی کالا', desc: 'حفاظت فیزیکی کالا' },
-                ].map((attr) => {
-                  const isChecked = Boolean(attributes[attr.key]);
+                {(assessmentType === 'MALL'
+                  ? [
+                      { key: 'has_parking', compat: 'hasParking', label: 'پارکینگ اختصاصی مرکز خرید', desc: 'کدهای PR01–PR21 در صورت عدم وجود حذف می‌شوند' },
+                      { key: 'has_elevator', compat: 'hasElevator', label: 'آسانسور، پله‌برقی یا پله طبقات', desc: 'کدهای SL01–SL08 و IM01 در صورت عدم وجود حذف می‌شوند' },
+                      { key: 'has_customer_toilet', compat: 'hasCustomerToilet', label: 'سرویس بهداشتی مشتریان', desc: 'کدهای WC01–WC08 در صورت عدم وجود حذف می‌شوند' },
+                      { key: 'mall_food_court', compat: 'mallFoodCourt', label: 'فودکورت و رستوران‌ها', desc: 'کدهای FC01–FC12 در صورت عدم وجود حذف می‌شوند' },
+                      { key: 'mall_kiosk', compat: 'mallKiosk', label: 'کیوسک و غرفه‌ها', desc: 'کدهای KI01–KI06 در صورت عدم وجود حذف می‌شوند' },
+                      { key: 'mall_info_counter', compat: 'mallInfoCounter', label: 'کانتر اطلاعات و امور مشتریان (CRM)', desc: 'کدهای CR01–CR07 و IM04 در صورت عدم وجود حذف می‌شوند' },
+                      { key: 'mall_mother_child_prayer', compat: 'mallMotherChildPrayer', label: 'اتاق مادر و کودک / نمازخانه', desc: 'کدهای WC07 و SE02 در صورت عدم وجود حذف می‌شوند' },
+                      { key: 'mall_kids_area', compat: 'mallKidsArea', label: 'فضای بازی و نگهداری کودکان', desc: 'کد CA03 در صورت عدم وجود حذف می‌شود' },
+                      { key: 'mall_ev_charging', compat: 'mallEvCharging', label: 'ایستگاه شارژ خودروی برقی (EV)', desc: 'کد PR20 در صورت عدم وجود حذف می‌شود' },
+                      { key: 'mall_car_wash', compat: 'mallCarWash', label: 'کارواش', desc: 'کد ES01 در صورت عدم وجود حذف می‌شود' },
+                      { key: 'mall_taxi_service', compat: 'mallTaxiService', label: 'تاکسی‌سرویس اختصاصی', desc: 'کد ES02 در صورت عدم وجود حذف می‌شود' },
+                      { key: 'mall_first_aid', compat: 'mallFirstAid', label: 'اتاق کمک‌های اولیه / بهداری', desc: 'کد ES03 در صورت عدم وجود حذف می‌شود' },
+                      { key: 'mall_atm_exchange', compat: 'mallAtmExchange', label: 'دستگاه خودپرداز (ATM) / صرافی', desc: 'کد ES04 در صورت عدم وجود حذف می‌شود' },
+                      { key: 'mall_smart_locker', compat: 'mallSmartLocker', label: 'لاکر هوشمند', desc: 'کد RE07 در صورت عدم وجود حذف می‌شود' },
+                      { key: 'mall_charging_station', compat: 'mallChargingStation', label: 'باکس / میز شارژ تلفن همراه', desc: 'کد RE09 در صورت عدم وجود حذف می‌شود' },
+                    ]
+                  : [
+                      { key: 'has_window_display', compat: 'hasShowcase', label: 'ویترین شیشه‌ای و مانکن رو به بیرون', desc: 'کدهای FW02-06 در صورت عدم وجود حذف می‌شوند' },
+                      { key: 'has_fitting_room', compat: 'hasFittingRoom', label: 'اتاق پرو لباس', desc: 'کدهای FFR02-06 در صورت عدم وجود حذف می‌شوند' },
+                      { key: 'has_mannequins', compat: 'hasMannequins', label: 'مانکن‌های نمایشی داخل فروشگاه', desc: 'کدهای FMA در صورت عدم وجود حذف می‌شوند' },
+                      { key: 'has_elevator', compat: 'hasElevator', label: 'آسانسور، پله‌برقی یا پله داخلی طبقات', desc: 'شاخص‌های دسترسی بین‌طبقه‌ای' },
+                      { key: 'has_parking', compat: 'hasParking', label: 'پارکینگ اختصاصی مشتریان', desc: 'شاخص‌های پارکینگ فروشگاه' },
+                      { key: 'has_customer_toilet', compat: 'hasCustomerToilet', label: 'سرویس بهداشتی در دسترس مشتریان', desc: 'رفاهیات بهداشتی داخلی' },
+                      { key: 'has_checkout_counter', compat: undefined, label: 'صندوق', desc: 'شاخص‌های تسویه و صف' },
+                      { key: 'has_anti_theft_gate', compat: undefined, label: 'گیت دزدگیر و سیستم امنیتی کالا', desc: 'حفاظت فیزیکی کالا' },
+                    ]
+                ).map((attr) => {
+                  const isChecked =
+                    assessmentType === 'MALL' && attributes[attr.key] === undefined
+                      ? true
+                      : Boolean(attributes[attr.key]);
                   return (
                     <div
                       key={attr.key}

@@ -593,22 +593,130 @@ export function explainIndicatorApplicability(
       };
     }
 
-    if (mt === 'SM') {
-      if (['PR02', 'PR14', 'PR18', 'AM03', 'IS03', 'CS03'].includes(code)) {
-        const r = SYSTEM_RULES.RULE_MALL_SM_SCALE;
-        lines.push(`\nScale rule:\nSM Scale => exclude advanced mega-mall infrastructure`);
-        lines.push(`Source: ${r.ruleSource}`);
-        lines.push(`Rule ID: ${r.id}`);
+    // Mall-only facility rules driven by Step 6 checkboxes (defaults to true for backwards compatibility)
+    const attrs = profile.attributes;
+    const mallFacilityExclusions: { enabled: boolean; ruleId: string; ruleName: string; reason: string; match: () => boolean }[] = [
+      {
+        enabled: getAttributeValue(attrs, 'has_parking', 'hasParking', true),
+        ruleId: 'RULE_MALL_NO_PARKING',
+        ruleName: 'حذف شاخص‌های پارکینگ در مرکز خرید بدون پارکینگ',
+        reason: 'مرکز خرید فاقد پارکینگ اختصاصی است (PR01–PR21)',
+        match: () => code.startsWith('PR'),
+      },
+      {
+        enabled: getAttributeValue(attrs, 'has_elevator', 'hasElevator', true),
+        ruleId: 'RULE_MALL_NO_VERTICAL',
+        ruleName: 'حذف شاخص‌های پله‌برقی و آسانسور در مرکز خرید فاقد آن‌ها',
+        reason: 'مرکز خرید فاقد آسانسور یا پله‌برقی است (SL01–SL08، IM01)',
+        match: () => code.startsWith('SL') || code === 'IM01',
+      },
+      {
+        enabled: getAttributeValue(attrs, 'has_customer_toilet', 'hasCustomerToilet', true),
+        ruleId: 'RULE_MALL_NO_WC',
+        ruleName: 'حذف شاخص‌های سرویس بهداشتی در صورت عدم وجود',
+        reason: 'مرکز خرید فاقد سرویس بهداشتی مشتریان است (WC01–WC08)',
+        match: () => code.startsWith('WC'),
+      },
+      {
+        enabled: getAttributeValue(attrs, 'mall_food_court', 'mallFoodCourt', true),
+        ruleId: 'RULE_MALL_NO_FOOD_COURT',
+        ruleName: 'حذف شاخص‌های فودکورت در مرکز خرید بدون فودکورت',
+        reason: 'مرکز خرید فاقد فودکورت و رستوران است (FC01–FC12)',
+        match: () => code.startsWith('FC'),
+      },
+      {
+        enabled: getAttributeValue(attrs, 'mall_kiosk', 'mallKiosk', true),
+        ruleId: 'RULE_MALL_NO_KIOSK',
+        ruleName: 'حذف شاخص‌های کیوسک و غرفه در صورت عدم وجود',
+        reason: 'مرکز خرید فاقد کیوسک یا غرفه است (KI01–KI06)',
+        match: () => code.startsWith('KI'),
+      },
+      {
+        enabled: getAttributeValue(attrs, 'mall_info_counter', 'mallInfoCounter', true),
+        ruleId: 'RULE_MALL_NO_INFO_COUNTER',
+        ruleName: 'حذف شاخص‌های کانتر اطلاعات و CRM در صورت عدم وجود',
+        reason: 'مرکز خرید فاقد کانتر اطلاعات و امور مشتریان است (CR01–CR07، IM04)',
+        match: () => code.startsWith('CR') || code === 'IM04',
+      },
+      {
+        enabled: getAttributeValue(attrs, 'mall_mother_child_prayer', 'mallMotherChildPrayer', true),
+        ruleId: 'RULE_MALL_NO_MOTHER_PRAYER',
+        ruleName: 'حذف شاخص‌های اتاق مادر و کودک و نمازخانه در صورت عدم وجود',
+        reason: 'مرکز خرید فاقد اتاق مادر و کودک یا نمازخانه است (WC07، SE02)',
+        match: () => code === 'WC07' || code === 'SE02',
+      },
+      {
+        enabled: getAttributeValue(attrs, 'mall_kids_area', 'mallKidsArea', true),
+        ruleId: 'RULE_MALL_NO_KIDS_AREA',
+        ruleName: 'حذف شاخص فضای بازی کودکان در صورت عدم وجود',
+        reason: 'مرکز خرید فاقد فضای بازی کودکان است (CA03)',
+        match: () => code === 'CA03',
+      },
+      {
+        enabled: getAttributeValue(attrs, 'mall_ev_charging', 'mallEvCharging', true),
+        ruleId: 'RULE_MALL_NO_EV_CHARGING',
+        ruleName: 'حذف شاخص شارژ خودروی برقی در صورت عدم وجود',
+        reason: 'مرکز خرید فاقد ایستگاه شارژ خودروی برقی است (PR20)',
+        match: () => code === 'PR20',
+      },
+      {
+        enabled: getAttributeValue(attrs, 'mall_car_wash', 'mallCarWash', true),
+        ruleId: 'RULE_MALL_NO_CAR_WASH',
+        ruleName: 'حذف شاخص کارواش در صورت عدم وجود',
+        reason: 'مرکز خرید فاقد کارواش است (ES01)',
+        match: () => code === 'ES01',
+      },
+      {
+        enabled: getAttributeValue(attrs, 'mall_taxi_service', 'mallTaxiService', true),
+        ruleId: 'RULE_MALL_NO_TAXI',
+        ruleName: 'حذف شاخص تاکسی‌سرویس در صورت عدم وجود',
+        reason: 'مرکز خرید فاقد تاکسی‌سرویس است (ES02)',
+        match: () => code === 'ES02',
+      },
+      {
+        enabled: getAttributeValue(attrs, 'mall_first_aid', 'mallFirstAid', true),
+        ruleId: 'RULE_MALL_NO_FIRST_AID',
+        ruleName: 'حذف شاخص اتاق کمک‌های اولیه در صورت عدم وجود',
+        reason: 'مرکز خرید فاقد خدمات درمانی سرپایی / اتاق کمک‌های اولیه است (ES03)',
+        match: () => code === 'ES03',
+      },
+      {
+        enabled: getAttributeValue(attrs, 'mall_atm_exchange', 'mallAtmExchange', true),
+        ruleId: 'RULE_MALL_NO_ATM',
+        ruleName: 'حذف شاخص ATM و صرافی در صورت عدم وجود',
+        reason: 'مرکز خرید فاقد دستگاه ATM یا صرافی است (ES04)',
+        match: () => code === 'ES04',
+      },
+      {
+        enabled: getAttributeValue(attrs, 'mall_smart_locker', 'mallSmartLocker', true),
+        ruleId: 'RULE_MALL_NO_LOCKER',
+        ruleName: 'حذف شاخص لاکر هوشمند در صورت عدم وجود',
+        reason: 'مرکز خرید فاقد لاکر هوشمند است (RE07)',
+        match: () => code === 'RE07',
+      },
+      {
+        enabled: getAttributeValue(attrs, 'mall_charging_station', 'mallChargingStation', true),
+        ruleId: 'RULE_MALL_NO_CHARGING',
+        ruleName: 'حذف شاخص باکس شارژ موبایل در صورت عدم وجود',
+        reason: 'مرکز خرید فاقد باکس / میز شارژ تلفن همراه است (RE09)',
+        match: () => code === 'RE09',
+      },
+    ];
+
+    for (const rule of mallFacilityExclusions) {
+      if (!rule.enabled && rule.match()) {
+        lines.push(`\nMall facility rule:\n${rule.reason}`);
+        lines.push(`Rule ID: ${rule.ruleId}`);
         lines.push('Final result:\nEXCLUDED');
         traces.push({
-          ruleId: r.id,
-          ruleName: r.name,
-          ruleType: r.ruleType,
-          ruleSource: r.ruleSource,
-          status: r.status,
-          priority: r.priority,
+          ruleId: rule.ruleId,
+          ruleName: rule.ruleName,
+          ruleType: 'DEPENDENCY',
+          ruleSource: 'SYSTEM',
+          status: 'APPROVED',
+          priority: RULE_PRECEDENCE.ATTRIBUTE_DEPENDENCY,
           decision: 'EXCLUDED',
-          reason: r.reason,
+          reason: rule.reason,
         });
         return {
           indicatorCode: code,
