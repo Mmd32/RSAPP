@@ -6,6 +6,7 @@ import {
   FbService,
   FbType,
   LocationContextCode,
+  MallLocationType,
   MallTypeCode,
   StoreAttributes,
   Indicator,
@@ -34,6 +35,8 @@ import {
   Plus,
   BookmarkCheck,
   MapPin,
+  Navigation,
+  Route,
   Loader2,
   RefreshCw,
   ExternalLink,
@@ -118,6 +121,7 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
   const autoLocateTriggeredRef = useRef(false);
   const [businessType, setBusinessType] = useState<BusinessTypeCode>('Fashion');
   const [mallType, setMallType] = useState<MallTypeCode>('Regional');
+  const [mallLocationType, setMallLocationType] = useState<MallLocationType>('URBAN_CORE');
   const [locationContext, setLocationContext] = useState<LocationContextCode>('STREET_STORE');
   // F&B picks three things: type, format and service. Nothing is preselected: all three must be chosen.
   const [fbType, setFbType] = useState<FbType | undefined>(undefined);
@@ -186,6 +190,7 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
     }
     if (store.businessType) setBusinessType(store.businessType);
     if (store.mallType) setMallType(store.mallType);
+    if (store.mallLocationType) setMallLocationType(store.mallLocationType);
     if (store.locationContext) setLocationContext(store.locationContext);
     const fbDone = store.assessmentType === 'STORE' && store.businessType === 'F_B' ? applyStoreFb(store) : true;
     // Branches defined in the brand manager have no feature answers yet: keep the defaults.
@@ -204,6 +209,7 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
     if (store.assessmentType === assessmentType) {
       if (store.businessType) setBusinessType(store.businessType);
       if (store.mallType) setMallType(store.mallType);
+      if (store.mallLocationType) setMallLocationType(store.mallLocationType);
       if (store.assessmentType === 'MALL') {
         setMallNoBranch(nameKey(store.branchName) === nameKey(MALL_NO_BRANCH_LABEL));
         setMallAddress(store.address || '');
@@ -242,13 +248,14 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
       return {
         assessmentType: 'MALL',
         mallType,
+        mallLocationType,
         locationContext,
         brand: brandName,
         branch: branchName,
         attributes,
       };
     }
-  }, [assessmentType, businessType, locationContext, fbType, fbService, fbOutdoor, mallType, brandName, branchName, attributes]);
+  }, [assessmentType, businessType, locationContext, fbType, fbService, fbOutdoor, mallType, mallLocationType, brandName, branchName, attributes]);
 
   // Evaluated indicators via deterministic rule engine
   const { indicators: previewIndicators, auditTrail } = useMemo(() => {
@@ -405,6 +412,7 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
         assessmentType,
         businessType: assessmentType === 'STORE' ? businessType : undefined,
         mallType: assessmentType === 'MALL' ? mallType : undefined,
+        ...(assessmentType === 'MALL' ? { mallLocationType } : {}),
         locationContext,
         ...(assessmentType === 'MALL' && mallAddress.trim() ? { address: mallAddress.trim() } : {}),
         ...(assessmentType === 'MALL' && mallCoords ? { coordinates: mallCoords } : {}),
@@ -463,6 +471,7 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
         assessmentType,
         businessType: assessmentType === 'STORE' ? businessType : undefined,
         mallType: assessmentType === 'MALL' ? mallType : undefined,
+        ...(assessmentType === 'MALL' ? { mallLocationType } : {}),
         locationContext,
         ...(assessmentType === 'MALL' && mallAddress.trim() ? { address: mallAddress.trim() } : {}),
         ...(assessmentType === 'MALL' && mallCoords ? { coordinates: mallCoords } : {}),
@@ -484,6 +493,7 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
       locationContext,
       ...(isFb ? { fbType, fbService, fbOutdoor } : {}),
       mallType: assessmentType === 'MALL' ? mallType : undefined,
+      ...(assessmentType === 'MALL' ? { mallLocationType } : {}),
       ...(assessmentType === 'MALL' && mallAddress.trim() ? { address: mallAddress.trim() } : {}),
       ...(assessmentType === 'MALL' && mallCoords ? { coordinates: mallCoords } : {}),
       attributes,
@@ -537,7 +547,7 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
     'مجموعه / برند',
     'شعبه محل ارزیابی',
     assessmentType === 'STORE' ? 'بخش (سکتور) مورد نظر' : 'مقیاس مرکز خرید',
-    'موقعیت مکانی فروشگاه',
+    assessmentType === 'STORE' ? 'موقعیت مکانی فروشگاه' : 'موقعیت جغرافیایی مرکز خرید',
     'امکانات فیزیکی محل مورد ارزیابی',
     'پیش‌نمایش فرم و تایید',
   ];
@@ -1404,14 +1414,109 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
           {/* ================================================================ */}
           {step === 5 && (
             <div>
-              <h2 style={{ fontSize: 17, fontWeight: 800, marginBottom: 6 }}>مرحله ۵: موقعیت مکانی فروشگاه</h2>
+              <h2 style={{ fontSize: 17, fontWeight: 800, marginBottom: 6 }}>
+                {assessmentType === 'MALL' ? 'مرحله ۵: موقعیت جغرافیایی مرکز خرید' : 'مرحله ۵: موقعیت مکانی فروشگاه'}
+              </h2>
               <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 14 }}>
-                {isFb
-                  ? 'نوع واحد، فرمت، نوع سرویس و داشتن فضای بیرونی را مشخص کنید؛ فقط شاخص‌هایی پرسیده می‌شوند که برای هر سه انتخاب اول در فایل اکسل ضربدر دارند.'
-                  : 'موقعیت استقرار واحد را تعیین کنید تا شاخص‌های متناسب خیابانی یا درون مجتمع اعمال شوند.'}
+                {assessmentType === 'MALL'
+                  ? 'موقعیت استقرار مرکز خرید نسبت به بافت شهری را انتخاب کنید.'
+                  : isFb
+                    ? 'نوع واحد، فرمت، نوع سرویس و داشتن فضای بیرونی را مشخص کنید؛ فقط شاخص‌هایی پرسیده می‌شوند که برای هر سه انتخاب اول در فایل اکسل ضربدر دارند.'
+                    : 'موقعیت استقرار واحد را تعیین کنید تا شاخص‌های متناسب خیابانی یا درون مجتمع اعمال شوند.'}
               </p>
 
-              {isFb ? (
+              {assessmentType === 'MALL' ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {([
+                    {
+                      code: 'URBAN_CORE',
+                      label: 'داخل بافت شهری است',
+                      Icon: Building2,
+                      accent: '#0284C7',
+                      tint: '#F0F9FF',
+                    },
+                    {
+                      code: 'SUBURBAN_ACCESS',
+                      label: 'خارج از شهر است ولی دسترسی شهری دارد',
+                      Icon: Navigation,
+                      accent: '#0F766E',
+                      tint: '#ECFDF5',
+                    },
+                    {
+                      code: 'HIGHWAY',
+                      label: 'بین راهی است',
+                      Icon: Route,
+                      accent: '#173A54',
+                      tint: '#E6EDF3',
+                    },
+                  ] as const).map((opt) => {
+                    const isSelected = mallLocationType === opt.code;
+                    const Icon = opt.Icon;
+                    return (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setMallLocationType(opt.code)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 12,
+                          padding: '14px 14px',
+                          borderRadius: 12,
+                          border: `1.5px solid ${isSelected ? '#2789B5' : '#D0DFE9'}`,
+                          background: isSelected ? '#EAF6FC' : '#FFFFFF',
+                          color: '#172F46',
+                          textAlign: 'right',
+                          cursor: 'pointer',
+                          transition: 'all 150ms ease',
+                          boxShadow: isSelected ? '0 2px 10px rgba(39, 137, 181, 0.14)' : 'none',
+                        }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: 44,
+                            height: 44,
+                            borderRadius: 11,
+                            background: isSelected ? '#2789B5' : opt.tint,
+                            color: isSelected ? '#FFFFFF' : opt.accent,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            transition: 'all 150ms ease',
+                          }}
+                        >
+                          <Icon size={22} strokeWidth={1.85} />
+                        </span>
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <strong style={{ fontSize: 13.5, fontWeight: 800, display: 'block', color: '#173A54' }}>
+                            {opt.label}
+                          </strong>
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: 22,
+                            height: 22,
+                            borderRadius: '50%',
+                            border: `1.5px solid ${isSelected ? '#2789B5' : '#C2D3DF'}`,
+                            background: isSelected ? '#2789B5' : 'transparent',
+                            color: '#FFFFFF',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {isSelected && <Check size={13} strokeWidth={3} />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : isFb ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                   {([
                     { kind: 'type' as const, title: '۱. نوع واحد', list: FB_TYPES, value: fbType, set: (c: string) => setFbType(c as FbType) },
@@ -1640,7 +1745,11 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
                       <span style={{ color: '#334E68', fontSize: 12.5 }}>
                         {assessmentType === 'STORE'
                           ? describeStoreFormat(businessType, locationContext, fbType, fbService)
-                          : 'مرکز تجاری'}
+                          : mallLocationType === 'URBAN_CORE'
+                            ? 'داخل بافت شهری است'
+                            : mallLocationType === 'SUBURBAN_ACCESS'
+                              ? 'خارج از شهر است ولی دسترسی شهری دارد'
+                              : 'بین راهی است'}
                       </span>
                     ),
                   },

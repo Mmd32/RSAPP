@@ -45,6 +45,11 @@ export type MallTypeCode =
   | 'Regional'
   | 'Super_Regional';
 
+export type MallLocationType =
+  | 'URBAN_CORE'
+  | 'SUBURBAN_ACCESS'
+  | 'HIGHWAY';
+
 export interface StoreAttributes {
   has_window_display?: boolean;
   has_fitting_room?: boolean;
@@ -84,6 +89,7 @@ export interface StoreProfile {
 export interface MallProfile {
   assessmentType: 'MALL';
   mallType: MallTypeCode;
+  mallLocationType?: MallLocationType;
   locationContext?: LocationContextCode;
   brand?: string;
   branch?: string;
@@ -105,6 +111,7 @@ export interface SavedStoreDirectoryItem {
   fbOutdoor?: boolean;
   storeFormat?: StoreFormatCode;
   mallType?: MallTypeCode;
+  mallLocationType?: MallLocationType;
   attributes: StoreAttributes;
   auditorName?: string;
   supervisorName?: string;

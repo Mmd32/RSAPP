@@ -88,6 +88,7 @@ export const StoreService = {
         ...(storeData.fbService ? { fbService: storeData.fbService } : {}),
         ...(storeData.fbOutdoor !== undefined ? { fbOutdoor: storeData.fbOutdoor } : {}),
         mallType: storeData.mallType,
+        ...(storeData.mallLocationType ? { mallLocationType: storeData.mallLocationType } : {}),
         attributes: storeData.attributes || {},
         auditorName: storeData.auditorName,
         supervisorName: storeData.supervisorName,
