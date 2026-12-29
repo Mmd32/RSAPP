@@ -17,7 +17,10 @@ import { FB_OUTDOOR_TOPIC, generateDynamicChecklistWithAudit } from '../engine/r
 import { StoreService } from '../services/storeService';
 import {
   Store,
+  Building,
   Building2,
+  Landmark,
+  Globe,
   Sparkles,
   ArrowLeft,
   ArrowRight,
@@ -1315,33 +1318,82 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
                   })}
                 </div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {[
-                    { code: 'SM', label: 'مرکز خرید محلی / پایه', sub: 'پارکینگ و خدمات ساده' },
-                    { code: 'Neighborhood', label: 'مرکز تجاری محله‌ای', sub: 'تأمین روزمره با تنوع متوسط' },
-                    { code: 'Community', label: 'مرکز خرید منطقه‌ای', sub: 'خدمات کامل منطقه‌ای' },
-                    { code: 'Regional', label: 'مرکز خرید منطقه‌ای بزرگ', sub: 'مگامال کامل با پارکینگ ۲۱ گانه' },
-                    { code: 'Super_Regional', label: 'ابر مرکز خرید فرامنطقه‌ای', sub: 'کامل‌ترین مقیاس تجاری و رفاهی' },
-                  ].map((mt) => (
-                    <button
-                      key={mt.code}
-                      type="button"
-                      onClick={() => setMallType(mt.code as MallTypeCode)}
-                      style={{
-                        padding: '10px 14px',
-                        borderRadius: 'var(--rs-radius-control)',
-                        border: `1.5px solid ${mallType === mt.code ? 'var(--rs-color-brand-cyan)' : 'var(--border-subtle)'}`,
-                        background: mallType === mt.code ? 'rgba(0, 167, 242, 0.14)' : 'var(--theme-input-bg)',
-                        color: 'var(--theme-text-primary)',
-                        textAlign: 'right',
-                        cursor: 'pointer',
-                        transition: 'all 120ms ease',
-                      }}
-                    >
-                      <strong style={{ fontSize: 13, display: 'block' }}>{mt.label}</strong>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{mt.sub}</span>
-                    </button>
-                  ))}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {([
+                    { code: 'SM', label: 'مرکز خرید محلی / پایه', sub: 'پارکینگ و خدمات ساده', Icon: Store, accent: '#0F766E', tint: '#ECFDF5' },
+                    { code: 'Neighborhood', label: 'مرکز تجاری محله‌ای', sub: 'تأمین روزمره با تنوع متوسط', Icon: Building, accent: '#0284C7', tint: '#F0F9FF' },
+                    { code: 'Community', label: 'مرکز خرید منطقه‌ای', sub: 'خدمات کامل منطقه‌ای', Icon: Building2, accent: '#2563EB', tint: '#EFF6FF' },
+                    { code: 'Regional', label: 'مرکز خرید منطقه‌ای بزرگ', sub: 'مگامال کامل با پارکینگ ۲۱ گانه', Icon: Landmark, accent: '#1D4ED8', tint: '#E5F3F9' },
+                    { code: 'Super_Regional', label: 'ابر مرکز خرید فرامنطقه‌ای', sub: 'کامل‌ترین مقیاس تجاری و رفاهی', Icon: Globe, accent: '#173A54', tint: '#E6EDF3' },
+                  ] as const).map((mt) => {
+                    const isSelected = mallType === mt.code;
+                    const Icon = mt.Icon;
+                    return (
+                      <button
+                        key={mt.code}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setMallType(mt.code as MallTypeCode)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 12,
+                          padding: '12px 14px',
+                          borderRadius: 12,
+                          border: `1.5px solid ${isSelected ? '#2789B5' : '#D0DFE9'}`,
+                          background: isSelected ? '#EAF6FC' : '#FFFFFF',
+                          color: '#172F46',
+                          textAlign: 'right',
+                          cursor: 'pointer',
+                          transition: 'all 150ms ease',
+                          boxShadow: isSelected ? '0 2px 10px rgba(39, 137, 181, 0.14)' : 'none',
+                        }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: 44,
+                            height: 44,
+                            borderRadius: 11,
+                            background: isSelected ? '#2789B5' : mt.tint,
+                            color: isSelected ? '#FFFFFF' : mt.accent,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            transition: 'all 150ms ease',
+                          }}
+                        >
+                          <Icon size={22} strokeWidth={1.85} />
+                        </span>
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <strong style={{ fontSize: 13.5, fontWeight: 800, display: 'block', color: '#173A54' }}>
+                            {mt.label}
+                          </strong>
+                          <span style={{ fontSize: 11.5, color: '#607586', display: 'block', marginTop: 2 }}>
+                            {mt.sub}
+                          </span>
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: 22,
+                            height: 22,
+                            borderRadius: '50%',
+                            border: `1.5px solid ${isSelected ? '#2789B5' : '#C2D3DF'}`,
+                            background: isSelected ? '#2789B5' : 'transparent',
+                            color: '#FFFFFF',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {isSelected && <Check size={13} strokeWidth={3} />}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
