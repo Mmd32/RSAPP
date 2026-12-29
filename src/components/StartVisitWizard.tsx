@@ -119,6 +119,9 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
   const [locationStatus, setLocationStatus] = useState<'idle' | 'locating' | 'ready' | 'error'>('idle');
   const [locationError, setLocationError] = useState<string | null>(null);
   const autoLocateTriggeredRef = useRef(false);
+  const locateReqIdRef = useRef(0);
+  const locateWatchdogRef = useRef<number | null>(null);
+  const manualAddressEditedRef = useRef(false);
   const [businessType, setBusinessType] = useState<BusinessTypeCode>('Fashion');
   const [mallType, setMallType] = useState<MallTypeCode>('Regional');
   const [mallLocationType, setMallLocationType] = useState<MallLocationType>('URBAN_CORE');
@@ -330,6 +333,14 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
     return savedStores.filter((s) => keys.has(nameKey(s.brandName)) && s.isActive !== false);
   }, [brands, brandName, savedStores]);
 
+  useEffect(() => {
+    return () => {
+      if (locateWatchdogRef.current !== null) {
+        window.clearTimeout(locateWatchdogRef.current);
+      }
+    };
+  }, []);
+
   const captureMallLocation = (force = false) => {
     if (assessmentType !== 'MALL') return;
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
@@ -337,55 +348,94 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
       setLocationError('مرورگر شما از ثبت خودکار موقعیت مکانی پشتیبانی نمی‌کند؛ می‌توانید نشانی را دستی وارد کنید.');
       return;
     }
+
+    if (locateWatchdogRef.current !== null) {
+      window.clearTimeout(locateWatchdogRef.current);
+    }
+    const reqId = ++locateReqIdRef.current;
+    if (force) manualAddressEditedRef.current = false;
+
     setLocationStatus('locating');
     setLocationError(null);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = Number(pos.coords.latitude.toFixed(6));
-        const lng = Number(pos.coords.longitude.toFixed(6));
-        setMallCoords({ lat, lng });
 
-        let resolvedAddress = '';
-        try {
-          const controller = new AbortController();
-          const timer = window.setTimeout(() => controller.abort(), 5000);
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=fa`,
-            { signal: controller.signal }
-          );
-          window.clearTimeout(timer);
-          if (res.ok) {
-            const data = await res.json();
-            const addr = data?.address;
-            const compact = [
-              addr?.city || addr?.town || addr?.county || addr?.state,
-              addr?.suburb || addr?.neighbourhood || addr?.district,
-              addr?.road,
-            ]
-              .filter(Boolean)
-              .join('، ');
-            resolvedAddress = compact || data?.display_name || '';
+    // Hard watchdog so the UI can NEVER stay stuck on "در حال دریافت..."
+    locateWatchdogRef.current = window.setTimeout(() => {
+      if (locateReqIdRef.current !== reqId) return;
+      locateReqIdRef.current += 1;
+      setLocationStatus('error');
+      setLocationError('پاسخی از GPS گوشی دریافت نشد. دسترسی موقعیت (Location) را بررسی کنید یا نشانی را دستی بنویسید.');
+    }, 12000);
+
+    const clearWatchdog = () => {
+      if (locateWatchdogRef.current !== null) {
+        window.clearTimeout(locateWatchdogRef.current);
+        locateWatchdogRef.current = null;
+      }
+    };
+
+    const handleSuccess = (pos: GeolocationPosition) => {
+      if (locateReqIdRef.current !== reqId) return;
+      clearWatchdog();
+
+      const lat = Number(pos.coords.latitude.toFixed(6));
+      const lng = Number(pos.coords.longitude.toFixed(6));
+      const coordsText = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+
+      // Mark ready immediately with coordinates — never block on reverse geocoding
+      setMallCoords({ lat, lng });
+      setMallAddress((prev) => (force || !prev.trim() ? coordsText : prev));
+      setLocationStatus('ready');
+
+      // Upgrade coordinates to a readable Persian address in the background
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 3500);
+      fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=fa`,
+        { signal: controller.signal }
+      )
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!data || locateReqIdRef.current !== reqId || manualAddressEditedRef.current) return;
+          const addr = data?.address;
+          const compact = [
+            addr?.city || addr?.town || addr?.county || addr?.state,
+            addr?.suburb || addr?.neighbourhood || addr?.district,
+            addr?.road,
+          ]
+            .filter(Boolean)
+            .join('، ');
+          const resolved = compact || data?.display_name || '';
+          if (resolved) {
+            setMallAddress((prev) => (prev === coordsText || !prev.trim() ? resolved : prev));
           }
-        } catch {
-          // Graceful fallback to coordinates when reverse-geocoding is unavailable
-        }
+        })
+        .catch(() => {
+          // Keep coordinates if reverse-geocoding is blocked or slow
+        })
+        .finally(() => {
+          window.clearTimeout(timer);
+        });
+    };
 
-        const nextText = resolvedAddress || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-        setMallAddress((prev) => (force || !prev.trim() ? nextText : prev));
-        setLocationStatus('ready');
-      },
-      (err) => {
-        setLocationStatus('error');
-        if (err.code === err.PERMISSION_DENIED) {
-          setLocationError('دسترسی به موقعیت مکانی مجاز نشد؛ نشانی را می‌توانید دستی بنویسید یا مجدداً تلاش کنید.');
-        } else if (err.code === err.TIMEOUT) {
-          setLocationError('زمان دریافت موقعیت به پایان رسید؛ دوباره تلاش کنید یا نشانی را دستی وارد کنید.');
-        } else {
-          setLocationError('دریافت موقعیت مکانی ممکن نشد؛ نشانی را به‌صورت دستی وارد کنید.');
-        }
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
-    );
+    const handleError = (err: GeolocationPositionError) => {
+      if (locateReqIdRef.current !== reqId) return;
+      clearWatchdog();
+      setLocationStatus('error');
+      if (err.code === err.PERMISSION_DENIED) {
+        setLocationError('دسترسی به موقعیت مکانی بسته است؛ در تنظیمات مرورگر اجازهٔ Location را فعال کنید یا نشانی را دستی بنویسید.');
+      } else if (err.code === err.TIMEOUT) {
+        setLocationError('زمان دریافت موقعیت به پایان رسید؛ دوباره دکمهٔ «ثبت موقعیت فعلی» را بزنید یا نشانی را دستی وارد کنید.');
+      } else {
+        setLocationError('دریافت موقعیت مکانی ممکن نشد؛ GPS گوشی را روشن کنید یا نشانی را دستی وارد کنید.');
+      }
+    };
+
+    // Fast Wi-Fi/cell positioning works reliably indoors inside shopping malls
+    navigator.geolocation.getCurrentPosition(handleSuccess, handleError, {
+      enableHighAccuracy: false,
+      timeout: 8000,
+      maximumAge: 180000,
+    });
   };
 
   const chooseBrand = (name: string) => {
@@ -1202,7 +1252,10 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
                     id="mall-location-input"
                     type="text"
                     value={mallAddress}
-                    onChange={(e) => setMallAddress(e.target.value)}
+                    onChange={(e) => {
+                      manualAddressEditedRef.current = true;
+                      setMallAddress(e.target.value);
+                    }}
                     className="friction-textarea"
                     style={{
                       minHeight: 42,
