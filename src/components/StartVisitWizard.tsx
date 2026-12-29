@@ -1,5 +1,9 @@
 import { CodeText } from './ui/CodeText';
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, Suspense } from 'react';
+
+const MallMapPicker = React.lazy(() =>
+  import('./MallMapPicker').then((m) => ({ default: m.MallMapPicker }))
+);
 import {
   AssessmentType,
   BusinessTypeCode,
@@ -35,6 +39,7 @@ import {
   Plus,
   BookmarkCheck,
   MapPin,
+  Map as MapIcon,
   Navigation,
   Route,
   Loader2,
@@ -118,6 +123,7 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
   const [mallCoords, setMallCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locationStatus, setLocationStatus] = useState<'idle' | 'locating' | 'ready' | 'error'>('idle');
   const [locationError, setLocationError] = useState<string | null>(null);
+  const [mapPickerOpen, setMapPickerOpen] = useState(false);
   const autoLocateTriggeredRef = useRef(false);
   const locateReqIdRef = useRef(0);
   const locateWatchdogRef = useRef<number | null>(null);
@@ -1246,34 +1252,56 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
                       <MapPin size={15} color="#2789B5" />
                       لوکیشن مرکز خرید (قابل ویرایش)
                     </label>
-                    <button
-                      type="button"
-                      onClick={() => captureMallLocation(true)}
-                      disabled={locationStatus === 'locating'}
-                      className="btn-secondary"
-                      style={{
-                        minHeight: 34,
-                        padding: '4px 10px',
-                        fontSize: 11.5,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 5,
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {locationStatus === 'locating' ? (
-                        <Loader2 size={13} className="spinning" />
-                      ) : mallCoords ? (
-                        <RefreshCw size={13} />
-                      ) : (
-                        <MapPin size={13} />
-                      )}
-                      {locationStatus === 'locating'
-                        ? 'در حال دریافت…'
-                        : mallCoords
-                          ? 'به‌روزرسانی لوکیشن'
-                          : 'ثبت موقعیت فعلی'}
-                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={() => setMapPickerOpen(true)}
+                        className="btn-secondary"
+                        style={{
+                          minHeight: 34,
+                          padding: '4px 10px',
+                          fontSize: 11.5,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          whiteSpace: 'nowrap',
+                          borderColor: '#2789B5',
+                          color: '#173A54',
+                          background: '#E5F3F9',
+                        }}
+                      >
+                        <MapIcon size={13} color="#2789B5" />
+                        انتخاب روی نقشه
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => captureMallLocation(true)}
+                        disabled={locationStatus === 'locating'}
+                        className="btn-secondary"
+                        style={{
+                          minHeight: 34,
+                          padding: '4px 10px',
+                          fontSize: 11.5,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {locationStatus === 'locating' ? (
+                          <Loader2 size={13} className="spinning" />
+                        ) : mallCoords ? (
+                          <RefreshCw size={13} />
+                        ) : (
+                          <MapPin size={13} />
+                        )}
+                        {locationStatus === 'locating'
+                          ? 'در حال دریافت…'
+                          : mallCoords
+                            ? 'به‌روزرسانی لوکیشن'
+                            : 'ثبت موقعیت فعلی'}
+                      </button>
+                    </div>
                   </div>
 
                   <input
@@ -2043,6 +2071,24 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
         </div>
         </div>
       </div>
+
+      {assessmentType === 'MALL' && mapPickerOpen && (
+        <Suspense fallback={null}>
+          <MallMapPicker
+            initialCoords={mallCoords}
+            initialQuery={brandName && branchName && branchName !== MALL_NO_BRANCH_LABEL ? `${brandName} ${branchName}` : brandName || ''}
+            onConfirm={({ lat, lng, address }) => {
+              manualAddressEditedRef.current = false;
+              setMallCoords({ lat, lng });
+              setMallAddress(address);
+              setLocationStatus('ready');
+              setLocationError(null);
+              setMapPickerOpen(false);
+            }}
+            onClose={() => setMapPickerOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };
