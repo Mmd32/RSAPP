@@ -2250,3 +2250,139 @@ body,
   max-width: 1320px;
   margin: 0 auto;
 }
+
+/* --- Mobile Polish (Phones <= 640px) ------------------------------------- */
+@media (max-width: 640px) {
+  .bi-page,
+  .wizard-split,
+  .users-page,
+  .brands-page,
+  .review-page {
+    overflow-x: clip;
+  }
+
+  /* Give comfortable bottom clearance above the mobile tab bar */
+  .page,
+  .bi-page {
+    padding-inline: 12px !important;
+    padding-bottom: 92px !important;
+  }
+
+  /* Keep wizard focused on the current step instead of a tall vertical rail */
+  .wizard-split {
+    gap: 10px;
+    padding: 8px 10px 92px !important;
+  }
+  .wizard-rail {
+    display: none !important;
+  }
+  .wizard-step-pill {
+    align-self: flex-start;
+    font-size: 11.5px;
+    padding: 5px 12px;
+  }
+  .wizard-step-card {
+    padding: 16px 14px !important;
+    border-radius: 16px !important;
+  }
+  .wizard-sector-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  /* Clean mobile BI report headers & KPI grids */
+  .bi-reporthead {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 10px;
+  }
+  .bi-reporthead h1 {
+    font-size: 20px;
+  }
+  .bi-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px;
+  }
+  .bi-metric {
+    min-height: 92px;
+    padding: 12px;
+  }
+  .bi-metric.is-hero {
+    grid-column: 1 / -1;
+  }
+  .bi-metric strong {
+    font-size: 22px;
+  }
+
+  /* Full-width filter controls on mobile */
+  .bi-filters {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px;
+  }
+  .bi-scope-control {
+    border-right: none !important;
+    padding-right: 0 !important;
+    min-width: 0 !important;
+    width: 100%;
+  }
+  .bi-brand-select {
+    width: 100%;
+  }
+  .bi-seg {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .bi-seg button {
+    flex: 1;
+    justify-content: center;
+    min-height: 36px;
+  }
+
+  /* Smooth touch-scrolling tabs and tables */
+  .bi-tabs,
+  .biz-table-wrap,
+  .zone-bar-wrap {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .bi-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .bi-tabs button {
+    padding: 8px 11px 10px;
+    font-size: 12px;
+  }
+
+  /* Compact horizontal bar charts on narrow screens */
+  .bi-axis {
+    padding-inline-start: 86px;
+    padding-inline-end: 44px;
+  }
+  .bi-bargrid {
+    grid-template-columns: minmax(76px, 86px) minmax(60px, 1fr) 40px;
+    gap: 7px;
+  }
+  .bi-radar-wrap {
+    min-height: 240px;
+  }
+
+  /* Comfortable touch targets inside wizard & archive */
+  .btn-primary,
+  .btn-secondary {
+    min-height: 40px;
+  }
+  .page-back-bar {
+    padding-inline: 12px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .wizard-step-card .friction-textarea {
+    min-width: 0;
+  }
+  .home-kpis {
+    grid-template-columns: 1fr !important;
+  }
+}
