@@ -104,6 +104,9 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
   const [brandBusy, setBrandBusy] = useState(false);
   const [brandError, setBrandError] = useState<string | null>(null);
   const [branchName, setBranchName] = useState('');
+  // MALL-only: allow registering a mall that has no branches
+  const MALL_NO_BRANCH_LABEL = 'بدون شعبه';
+  const [mallNoBranch, setMallNoBranch] = useState(false);
   // MALL-only location capture state (address + optional GPS coordinates)
   const [mallAddress, setMallAddress] = useState('');
   const [mallCoords, setMallCoords] = useState<{ lat: number; lng: number } | null>(null);
@@ -171,6 +174,7 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
     setBranchName(store.branchName);
     setAssessmentType(store.assessmentType);
     if (store.assessmentType === 'MALL') {
+      setMallNoBranch(nameKey(store.branchName) === nameKey(MALL_NO_BRANCH_LABEL));
       setMallAddress(store.address || '');
       setMallCoords(store.coordinates || null);
       setLocationStatus(store.address || store.coordinates ? 'ready' : 'idle');
@@ -198,6 +202,7 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
       if (store.businessType) setBusinessType(store.businessType);
       if (store.mallType) setMallType(store.mallType);
       if (store.assessmentType === 'MALL') {
+        setMallNoBranch(nameKey(store.branchName) === nameKey(MALL_NO_BRANCH_LABEL));
         setMallAddress(store.address || '');
         setMallCoords(store.coordinates || null);
         setLocationStatus(store.address || store.coordinates ? 'ready' : 'idle');
@@ -364,6 +369,7 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
     if (nameKey(name) !== nameKey(brandName)) {
       setBranchName('');
       setSelectedStoreId(null);
+      setMallNoBranch(false);
       setMallAddress('');
       setMallCoords(null);
       setLocationStatus('idle');
@@ -984,13 +990,61 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
               </p>
 
               <div style={{ marginBottom: 14 }}>
-                <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: 6 }}>
-                  نام شعبه:
-                </label>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    marginBottom: 6,
+                  }}
+                >
+                  <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', display: 'block' }}>
+                    نام شعبه:
+                  </label>
+                  {assessmentType === 'MALL' && (
+                    <button
+                      type="button"
+                      aria-pressed={mallNoBranch}
+                      onClick={() => {
+                        const next = !mallNoBranch;
+                        setMallNoBranch(next);
+                        setBranchError(null);
+                        if (next) {
+                          setBranchName(MALL_NO_BRANCH_LABEL);
+                          if (!autoLocateTriggeredRef.current && !mallCoords && !mallAddress.trim()) {
+                            autoLocateTriggeredRef.current = true;
+                            captureMallLocation(false);
+                          }
+                        } else if (nameKey(branchName) === nameKey(MALL_NO_BRANCH_LABEL)) {
+                          setBranchName('');
+                        }
+                      }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        padding: '4px 10px',
+                        borderRadius: 'var(--radius-full)',
+                        border: `1px solid ${mallNoBranch ? '#2789B5' : '#D0DFE9'}`,
+                        background: mallNoBranch ? '#E5F3F9' : '#FFFFFF',
+                        color: mallNoBranch ? '#173A54' : '#4A6174',
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        transition: 'all 150ms ease',
+                      }}
+                    >
+                      {mallNoBranch && <Check size={13} color="#2789B5" />}
+                      شعبه ندارد
+                    </button>
+                  )}
+                </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <input
                     type="text"
-                    value={branchName}
+                    value={mallNoBranch && assessmentType === 'MALL' ? '' : branchName}
+                    disabled={assessmentType === 'MALL' && mallNoBranch}
                     onChange={(e) => {
                       const val = e.target.value;
                       setBranchName(val);
@@ -1006,14 +1060,36 @@ export const StartVisitWizard: React.FC<StartVisitWizardProps> = ({
                       }
                     }}
                     className="friction-textarea"
-                    style={{ minHeight: 44, padding: '10px 14px', fontSize: 14, flex: 1 }}
-                    placeholder="نام شعبه، مثلاً: ولیعصر، طبقه G1 کوروش…"
+                    style={{
+                      minHeight: 44,
+                      padding: '10px 14px',
+                      fontSize: 14,
+                      flex: 1,
+                      ...(assessmentType === 'MALL' && mallNoBranch
+                        ? { opacity: 0.6, background: '#F0F4F7', cursor: 'not-allowed' }
+                        : {}),
+                    }}
+                    placeholder={
+                      assessmentType === 'MALL' && mallNoBranch
+                        ? 'بدون شعبه انتخاب شده است'
+                        : 'نام شعبه، مثلاً: ولیعصر، طبقه G1 کوروش…'
+                    }
                     onKeyDown={(e) => e.key === 'Enter' && defineBranch()}
                   />
-                  <button type="button" className="btn-secondary" disabled={branchBusy || !branchName.trim()} onClick={defineBranch}>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={branchBusy || !branchName.trim() || (assessmentType === 'MALL' && mallNoBranch)}
+                    onClick={defineBranch}
+                  >
                     <Plus size={15} /> تعریف شعبه
                   </button>
                 </div>
+                {assessmentType === 'MALL' && mallNoBranch && (
+                  <p style={{ fontSize: 11.5, color: '#207DA7', fontWeight: 600, marginTop: 6 }}>
+                    این مرکز خرید بدون شعبه ثبت می‌شود و می‌توانید مستقیم به مرحله بعدی بروید.
+                  </p>
+                )}
                 {branchError && <div className="auth-error" role="alert" style={{ marginTop: 8 }}>{branchError}</div>}
                 {selectedStoreId && brandBranches.some((b) => b.id === selectedStoreId && nameKey(b.branchName) === nameKey(branchName)) && (
                   <p style={{ fontSize: 12, marginTop: 8 }}>شعبهٔ <strong>{branchName}</strong> برای برند <strong>{brandName}</strong> ثبت شده است.</p>
